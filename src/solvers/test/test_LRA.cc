@@ -200,7 +200,7 @@ InputDB::SP_input inp(new InputDB("LRA benchmark"));
   inp->put<int>("ts_max_steps",                   10000);
   //inp->put<int>("ts_scheme",                      TS_2D::BDF2);
   inp->put<int>("ts_output",                      0);
-  inp->put<double>("ts_step_size",                   0.001);
+  inp->put<double>("ts_step_size",                   0.002);
   inp->put<double>("ts_final_time",                  3.0);
   //inp->put<int>("ts_no_extrapolation",            1);
   inp->put<int>("ts_max_iters",                    5);
@@ -433,11 +433,11 @@ int test_LRA_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_flux_rom_coarse.txt");
+  flux->print_matlab("lra_flux_rom_002.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_rom_coarse.txt");
+  power->print_matlab("lra_power_rom_002.txt");
 
   return 0;
 }
@@ -560,11 +560,11 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_flux_deim_coarse.txt");
+  flux->print_matlab("lra_flux_deim_002.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_deim_coarse.txt");
+  power->print_matlab("lra_power_deim_002.txt");
 
   return 0;
 }

@@ -435,16 +435,16 @@ int test_TWIGL(int argc, char *argv[])
   SP_matrix power_mat;
   SP_vector power;
 
-  phi_mat = stepper.flux_mat;
-  precursors_mat = stepper.precursors_mat;
-  power_mat = stepper.power_mat;
-  power = stepper.power;
-
-  phi_mat->print_matlab("twigl_flux_fine.txt");
-  precursors_mat->print_matlab("twigl_precursors_fine.txt");
-  power_mat->print_matlab("twigl_spatail_power_fine.txt");
-  power->print_matlab("twigl_power_fine.txt");
-  
+//  phi_mat = stepper.flux_mat;
+//  precursors_mat = stepper.precursors_mat;
+//  power_mat = stepper.power_mat;
+//  power = stepper.power;
+//
+//  phi_mat->print_matlab("twigl_flux_fine.txt");
+//  precursors_mat->print_matlab("twigl_precursors_fine.txt");
+//  power_mat->print_matlab("twigl_spatail_power_fine.txt");
+//  power->print_matlab("twigl_power_fine.txt");
+//
   //printf(" %20.16f %20.16f ", final->phi(0)[0], final->phi(0)[1]);
   std::cout << std::endl;
 
