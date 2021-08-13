@@ -315,7 +315,7 @@ void TransientSolver::step(int step, double t)
 //  {
 //    XS->insert(cell, step, d_material->sigma_a(cell, 0));
 //  }
-
+  if (d_material->update_material)
   Refersh_Operator();
 
   for (int i=0; i<d_n; i++)
