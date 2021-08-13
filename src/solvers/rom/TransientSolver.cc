@@ -311,10 +311,10 @@ void TransientSolver::step(int step, double t)
 {
   d_material->update(t, d_dt, 1, false);
 
-  for (int cell=0; cell<d_num_cells; cell++)
-  {
-    XS->insert(cell, step, d_material->sigma_a(cell, 0));
-  }
+//  for (int cell=0; cell<d_num_cells; cell++)
+//  {
+//    XS->insert(cell, step, d_material->sigma_a(cell, 0));
+//  }
 
   Refersh_Operator();
 
@@ -359,7 +359,10 @@ void TransientSolver::Solve(SP_state initial_state)
 
   ProjectInitial();
 
+
   if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
+
+
 
   double t = 0.0;
 
@@ -433,9 +436,11 @@ void TransientSolver::reconstruct(int step)
   int m;
 
   for (int cell=0; cell<d_mesh->number_cells(); cell++)
-  (*d_power)[step+1] += phi[cell]*d_material->sigma_f(cell, 0) +
-      	                phi[cell + d_num_cells]*d_material->sigma_f(cell, 1) ;
-
+  {
+   m = mat_map[cell];
+  (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
+      	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
+  }
 }
 
 //------------------------------------------------------------------------------//
