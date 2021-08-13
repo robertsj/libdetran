@@ -300,6 +300,7 @@ InputDB::SP_input get_input()
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
   inp->put<double>("ts_step_size",                0.01);
+  inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_iters",                   10);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
@@ -340,6 +341,7 @@ InputDB::SP_input get_input()
   inp->put<InputDB::SP_input>("outer_solver_db",        db);
   inp->put<InputDB::SP_input>("eigen_solver_db",        db);
   inp->put<InputDB::SP_input>("rom_solver_db",        db);
+  inp->put<InputDB::SP_input>("deim_solver_db",        db);
   inp->put<int>("compute_boundary_flux",                1);
   if (inp->get<std::string>("equation") != "diffusion")
   {
@@ -544,7 +546,7 @@ int test_TWIGL_DEIM(int argc, char *argv[])
  const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
  const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
 
- const char* deim_basis = "/home/rabab/opt/detran/source/src/solvers/test/deim_basis";
+ const char* deim_basis = "/home/rabab/opt/detran/source/src/solvers/test/twigl_deim_basis_r=3_fm=3";
 
 
   int r = 15;
@@ -601,10 +603,17 @@ int test_TWIGL_DEIM(int argc, char *argv[])
   R.Solve(ic);
   ProfilerStop();
   time(&end);
-  time_t elapsed = end - begin;
-  std::cout << "elapsed = " << elapsed << "\n";
- //printf("%1.14f", elapsed);
+  SP_matrix flux;
+  flux = R.flux();
+  flux->print_matlab("twigl_flux_deim.txt");
 
+   SP_vector power;
+    power = R.power();
+    power->print_matlab("twigl_power_deim.txt");
+
+    time_t elapsed = end - begin;
+    std::cout << "elapsed = " << elapsed << "\n";
+    printf("%1.14f", elapsed);
  return 0;
 }
 //---------------------------------------------------------------------------//
