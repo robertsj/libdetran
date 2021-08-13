@@ -424,28 +424,8 @@ int test_TWIGL(int argc, char *argv[])
   stepper.set_monitor(test_monitor);
   stepper.solve(ic);
 
-
-  //printf(" %20.16f %20.16f ", ic->phi(0)[0], ic->phi(0)[1]);
-
   State::SP_state final = stepper.state();
 
- // SP_matrix phi_mat;
-  SP_matrix phi_mat;
-  SP_matrix precursors_mat;
-  SP_matrix power_mat;
-  SP_vector power;
-
-//  phi_mat = stepper.flux_mat;
-//  precursors_mat = stepper.precursors_mat;
-//  power_mat = stepper.power_mat;
-//  power = stepper.power;
-//
-//  phi_mat->print_matlab("twigl_flux_fine.txt");
-//  precursors_mat->print_matlab("twigl_precursors_fine.txt");
-//  power_mat->print_matlab("twigl_spatail_power_fine.txt");
-//  power->print_matlab("twigl_power_fine.txt");
-//
-  //printf(" %20.16f %20.16f ", final->phi(0)[0], final->phi(0)[1]);
   std::cout << std::endl;
 
   time(&end);
@@ -517,15 +497,26 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
 
   ic->scale(1.0/F);
-   ProfilerStart("test_TWIGL_rom.prof");
-   time_t begin, end;
-   time(&begin);
-   TransientSolver R(inp, mesh, mat, basis_f, basis_p);
-   R.Solve(ic);
+  ProfilerStart("test_TWIGL_rom.prof");
+  time_t begin, end;
+  time(&begin);
+
+  TransientSolver R(inp, mesh, mat, basis_f, basis_p);
+
+  R.Solve(ic);
 
   ProfilerStop();
 
   time(&end);
+
+  SP_matrix flux;
+  flux = R.flux();
+  flux->print_matlab("twigl_flux_rom.txt");
+
+  SP_vector power;
+  power = R.power();
+  power->print_matlab("twigl_power_rom.txt");
+
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
   printf("%1.14f", elapsed);
