@@ -36,8 +36,8 @@ class offline_stage
 
 
 	int* Interpolation_indices() {return l;};
-	int* target_rows() {return d_target_rows;};
-	int* target_cols() {return d_target_cols;};
+	detran_utilities::vec_int target_rows() {return d_target_rows;};
+	detran_utilities::vec_int target_cols() {return d_target_cols;};
 
 
 	void map_indices();
@@ -49,8 +49,8 @@ class offline_stage
 	int d_m;
 	int d_n;
 	int d_r;
-	int* d_target_rows;
-	int* d_target_cols;
+	detran_utilities::vec_int d_target_rows;
+	detran_utilities::vec_int d_target_cols;
 	int* l;
     vec_matrix Aq;
     SP_matrix d_operator;
