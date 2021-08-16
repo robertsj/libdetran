@@ -14,6 +14,7 @@
 #include "callow/solver/LinearSolver.hh"
 #include "solvers/EigenvalueManager.hh"
 #include "solvers/mg/DiffusionLossOperator.hh"
+#include "solvers/mg/DiffusionLossOperatorDEIM.hh"
 #include "solvers/mg/DiffusionGainOperator.hh"
 #include "kinetics/TimeDependentMaterial.hh"
 #include "kinetics/KineticsMaterial.hh"
@@ -50,7 +51,9 @@ public:
   typedef FissionSource::SP_fissionsource           SP_fissionsource;
   typedef State::SP_state                           SP_state;
   typedef DiffusionGainOperator::SP_gainoperator    SP_gainoperator;
+  typedef DiffusionLossOperatorDEIM::SP_lossoperatorDEIM    SP_lossoperatorDEIM;
   typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
+
   typedef LinearSolverCreator::SP_solver            SP_solver;
   typedef callow::Matrix::SP_matrix                 SP_matrix_Base;
   typedef std::vector<SP_matrix>                    vec_matrix;
@@ -113,7 +116,7 @@ private:
   SP_matrix d_flux_r;
   /// Reduced precursors vector
   SP_matrix d_precursors_r;
-  double* vectorized_matrix;
+  SP_vector vectorized_matrix;
 
   /// Time step size
   double d_dt;

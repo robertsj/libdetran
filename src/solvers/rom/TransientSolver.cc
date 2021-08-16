@@ -267,22 +267,39 @@ void TransientSolver::Construct_Operator(double t, double dt)
 void TransientSolver::Refersh_Operator()
 {
   // if diffusion
-  SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
-  d_L = L;
 
-  int * rows_L = d_L->rows();
-  int* cols_L = d_L->columns();
-  double* v_L = d_L->values();
-  vectorized_matrix = v_L;
+//  d_L = L_DEIM;
+//
+//  int * rows_L = d_L->rows();
+//  int* cols_L = d_L->columns();
+//  double* v_L = d_L->values();
+//  vectorized_matrix = v_L;
+
 
   if (deim_flag)
   {
-   DEIM_online();
+
+     SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+	 //SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+	 //d_L = L;
+	 //double* v_L = d_L->values();
+	 //vectorized_matrix = v_L;
+     d_b_deim = new callow::Vector(r_deim, 0.0);
+     d_b_deim = L_DEIM->VectorizedLossOpertator();
+//	 for (int i=0; i<15; i++ )
+//	 {
+//		 int id = l[i];
+//		 (*d_b_deim)(i) = vectorized_matrix[id];
+//	 }
+     //d_b_deim = vectorized_matrix;
+     DEIM_online();
   }
+
   else
   {
+	SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+	d_L = L;
     d_Lr = new callow::MatrixDense(d_rf, d_rf);
-
     OperatorProjection Projector(1);
     Projector.SetOperators(d_L, d_flux_basis);
     Projector.Project(d_Lr);
@@ -316,6 +333,7 @@ void TransientSolver::step(int step, double t)
 //    XS->insert(cell, step, d_material->sigma_a(cell, 0));
 //  }
   if (d_material->update_material)
+
   Refersh_Operator();
 
   for (int i=0; i<d_n; i++)
@@ -361,8 +379,6 @@ void TransientSolver::Solve(SP_state initial_state)
 
 
   if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
-
-
 
   double t = 0.0;
 
@@ -460,20 +476,19 @@ void TransientSolver::DEIM_offline()
 
   d_solver_deim = LinearSolverCreator::Create(db);
 
-  d_solver_deim->set_operators(Ur_deim, d_inp->template get<SP_input>("deim_solver_db"));
+  d_solver_deim->set_operators(Ur_deim, d_inp->template get<SP_input>("rom_solver_db"));
+
+  // pass target rows and columns to the input
+
+  d_inp->put("deim_rows", O.target_rows());
+  d_inp->put("deim_cols", O.target_cols());
+
 }
 
 //----------------------------------------------------------------------------//
 void TransientSolver::DEIM_online()
 {
   d_x_deim = new callow::Vector(r_deim, 0.0);
-  d_b_deim = new callow::Vector(r_deim, 0.0);
-
-  for (int i=0; i<r_deim; i++)
-  {
-    int id = l[i];
-    (*d_b_deim)(i) = vectorized_matrix[id];
-  }
 
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
 
