@@ -200,7 +200,7 @@ InputDB::SP_input inp(new InputDB("LRA benchmark"));
   inp->put<int>("ts_max_steps",                   10000);
   //inp->put<int>("ts_scheme",                      TS_2D::BDF2);
   inp->put<int>("ts_output",                      0);
-  inp->put<double>("ts_step_size",                   0.002);
+  inp->put<double>("ts_step_size",                   0.001);
   inp->put<double>("ts_final_time",                  3.0);
   //inp->put<int>("ts_no_extrapolation",            1);
   inp->put<int>("ts_max_iters",                    5);
@@ -346,34 +346,30 @@ int test_LRA_ROM(int argc, char *argv[])
   //-------------------------------------------------------------------------//
 
   const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_coarse_50_fm=4";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30_fm=4";
-  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_cross_section_basis_fm=4";
+  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50_fm=4";
+  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
+  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
 
   int rc = 30;
   int rf = 50;
   //int n = 484;             // fm=2
-  int n = 484*2;
+  int n = 1936;
   int r_deim = 10;
   //int nnz_diffusion = 5148;  //fm = 2
   int nnz_diffusion = 20944;
 
-  std::cout << " file 1 *******\n";
   SP_matrix basis_T;
   basis_T = new callow::MatrixDense(n, 10);
   ROMBasis::GetBasis(temperature_basis, basis_T);
 
-  std::cout << " file 2 *******\n";
   SP_matrix basis_f;
   basis_f = new callow::MatrixDense(n*2, 2*rf);
   ROMBasis::GetBasis(flux_basis, basis_f);
 
-  std::cout << " file 3 *******\n";
   SP_matrix basis_p;
   basis_p = new callow::MatrixDense(n*2, rc);
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
-  std::cout << " file 4 *******\n";
   SP_matrix basis_XS;
   basis_XS = new callow::MatrixDense(n, r_deim);
   ROMBasis::GetBasis(XS_basis, basis_XS);
@@ -439,11 +435,11 @@ int test_LRA_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_flux_rom_002_fm=4.txt");
+  flux->print_matlab("lra_flux_rom_001_fm=4.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_rom_002_fm=4.txt");
+  power->print_matlab("lra_power_rom_001_fm=4.txt");
 
   return 0;
 }
@@ -474,12 +470,12 @@ int test_LRA_DEIM(int argc, char *argv[])
   const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_coarse_50_fm=4";
   const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
   const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
-  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_";
+  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_fm=4";
 
   int rc = 30;
   int rf = 50;
   //int n = 484;  //fm=2;
-  int n = 484*2;  //fm=4;
+  int n = 1936;  //fm=4;
   int r_deim = 15;
   //int nnz_diffusion = 5148;  fm= 2
   int nnz_diffusion = 20944;  //fm = 4;
