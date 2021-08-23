@@ -88,17 +88,12 @@ void offline_stage::map_indices()
   Ur_deim = D.ReducedBasis();
   l = D.interpolation_indices();
 
-//  d_target_rows = new int[d_r];
-//  d_target_cols = new int[d_r];
-
-  int nz = 0;
   for (int i=0; i < d_r; i++)
   {
     d_target_cols.push_back(d_cols[l[i]]);
     for (int j=0; j < d_m; j++)
     {
-      //std::cout << l[i] << "  " <<  d_rows[j] <<  "  " << d_rows[j+1] << " &&&&& \n";
-      if (d_rows[j] <= l[i] && l[i] <= d_rows[j+1])
+      if (d_rows[j] <= l[i] && l[i] < d_rows[j+1])
       {
         d_target_rows.push_back(j);
       }
