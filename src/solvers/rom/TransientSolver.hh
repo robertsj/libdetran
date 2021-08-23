@@ -77,11 +77,13 @@ public:
 					  SP_matrix Temp_State_basis,
                       void* multiphysics_data = NULL);
   /// flux getter
-  SP_matrix flux() {return d_flux;};
+  SP_matrix flux() {return d_flux;}
   /// precursors getter
-  SP_matrix precursors() {return d_precursors;};
+  SP_matrix precursors() {return d_precursors;}
   /// power getter
-  SP_vector power() {return d_power;};
+  SP_vector power() {return d_power;}
+
+  SP_vector Residual(){return d_Residual;}
 
 
 private:
@@ -140,7 +142,7 @@ private:
   /// DEIM basis
   SP_matrix d_deim_basis;
   /// Precursor vector in previous time step
-  SP_vector d_P0;
+  SP_vector d_P;
   /// Flux vector
   SP_vector d_phi;
   /// Current vector of the reduced flux and precursors
@@ -233,6 +235,11 @@ private:
   /// check flux convergence at each iteration
   bool check_convergence();
 
+  /// Residual vector
+  SP_vector d_Residual;
+
+  /// compute resuidal vector at each time step
+  void ComputeResidual(int);
 
 };
 

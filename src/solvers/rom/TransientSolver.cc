@@ -9,6 +9,7 @@
 
 #include "TransientSolver.hh"
 
+  typedef callow::Vector::SP_vector                 SP_vector;
 
 TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material material,
 		                         SP_matrix flux_basis, SP_matrix precursors_basis)
@@ -38,7 +39,7 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
   // Compute the number of steps.  May result in longer time than requested!
   d_number_steps = std::ceil(d_final_time / d_dt);
 
-  d_P0 = new callow::Vector (d_num_cells* d_precursors_group, 0.0);
+  d_P = new callow::Vector (d_num_cells* d_precursors_group, 0.0);
   d_phi = new callow::Vector(d_num_cells* d_number_groups, 0.0);
 
   d_phi0_r = new callow::Vector(d_rf, 0.0);
@@ -79,6 +80,8 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
   d_power = new callow::Vector(d_number_steps+1);
 
   XS = new callow::MatrixDense(d_num_cells, d_number_steps+1);
+
+  d_Residual = new callow::Vector(d_number_steps+1, 0.0);
 }
 
 //------------------------------------------------------------------------------------//
@@ -96,9 +99,9 @@ void TransientSolver::initialize_precursors()
     double inv_lambda = 1.0 / d_material->lambda(i);
     for (int cell = 0; cell < d_num_cells; ++cell)
    {
-     (*d_P0)[cell + i*d_num_cells] = inv_lambda * d_material->beta(mt[cell], i) * fd[cell];
+     (*d_P)[cell + i*d_num_cells] = inv_lambda * d_material->beta(mt[cell], i) * fd[cell];
      // store the initial concentration in the solution matrix
-     (*d_precursors)(cell + i*d_num_cells, 0) =  (*d_P0)[cell + i*d_num_cells];
+     (*d_precursors)(cell + i*d_num_cells, 0) =  (*d_P)[cell + i*d_num_cells];
    }
  }
 }
@@ -130,7 +133,7 @@ void TransientSolver::ProjectInitial()
   d_flux_basis->multiply_transpose(*d_phi, *d_phi0_r);
 
   // project initial precursors
-  d_precursors_basis->multiply_transpose(*d_P0, *d_P0_r);
+  d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
   // stack the flux and precursors in one vector
   for (int i =0; i<d_rf; i++)
@@ -171,7 +174,7 @@ void TransientSolver::Construct_Operator(double t, double dt)
  callow::Matrix::SP_matrix d_L_prime;
  callow::Matrix::SP_matrix d_G_prime;
 
-  int m =d_number_groups*d_num_cells;
+  int m = d_number_groups*d_num_cells;
 
   vec_int nnz_L(m, 1 + 2 * d_mesh->dimension() + d_number_groups);
   d_L_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_L[0]);
@@ -203,7 +206,7 @@ void TransientSolver::Construct_Operator(double t, double dt)
       int r = d_num_cells*g + cell; //row number
       for (int p = rows_L[r]; p < rows_L[r + 1]; p++)
       {
-	int c = cols_L[p];
+	    int c = cols_L[p];
         double value = -v_L[p]*d_material->velocity(g);
         //d_L->insert(r, c, value, 0);
         d_L_prime->insert(r, c, value);
@@ -284,7 +287,7 @@ void TransientSolver::Refersh_Operator()
 	 //d_L = L;
 	 //double* v_L = d_L->values();
 	 //vectorized_matrix = v_L;
-     d_b_deim = new callow::Vector(r_deim, 0.0);
+     //d_b_deim = new callow::Vector(r_deim, 0.0);
      d_b_deim = L_DEIM->VectorizedLossOpertator();
 //	 for (int i=0; i<15; i++ )
 //	 {
@@ -415,6 +418,7 @@ void TransientSolver::Solve(SP_state initial_state)
 
     // reconstruct the full solution
     reconstruct(step_no);
+    if (d_inp->check("ts_final_time")) ComputeResidual(step_no);
 
     if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
  }
@@ -425,7 +429,7 @@ void TransientSolver::Solve(SP_state initial_state)
 
 void TransientSolver::reconstruct(int step)
 {
-  callow::Vector C(d_precursors_group*d_num_cells, 0.0);
+  //callow::Vector C(d_precursors_group*d_num_cells, 0.0);
 
   callow::Vector v1(d_rf, 0.0);
   callow::Vector v2(d_rc, 0.0);
@@ -441,9 +445,14 @@ void TransientSolver::reconstruct(int step)
     v2[p] = (*d_sol_r)(p + d_rf);
   }
 
-  d_precursors_basis->multiply(v2, C);
+  if (step == 100)
+  {
+    d_flux_basis->print_matlab("d_flux_basis");
+	v1.print_matlab("v1");
+  }
+  d_precursors_basis->multiply(v2, *d_P);
   double *phi = &(*d_phi)[0];
-  double *C_ = &C[0];
+  double *C_ = &(*d_P)[0];
 
   d_flux->insert_col(step+1, phi, 0);
   d_precursors->insert_col(step+1, C_, 0);
@@ -458,7 +467,40 @@ void TransientSolver::reconstruct(int step)
       	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
   }
 }
+//------------------------------------------------------------------------------//
 
+void TransientSolver::ComputeResidual(int step)
+{
+  int m = d_num_cells* d_number_groups;
+  callow::Vector Residual(m, 0.0);
+  callow::Vector RL(m, 0.0);
+  callow::Vector RF(m, 0.0);
+
+  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
+
+  d_L->multiply(*d_phi, RL);
+
+  if (step == 100) {RL.print_matlab("RL"); d_L->print_matlab("d_L");}
+
+  d_G->multiply(*d_phi, RF);
+
+  if (step == 100) RL.print_matlab("RF");
+
+  for(int g=0; g< d_number_groups; g++)
+  {
+    for (int i=0; i < d_num_cells; i++)
+    {
+      for (int I=0; I<d_precursors_group; I++)
+      {
+	    Residual[i + g*d_num_cells] += -(*d_P)[i+I*d_num_cells]*d_material->lambda(I)*d_material->velocity(g)*d_material->chi(i, g)*d_dt ;
+      }
+      Residual[i + g*d_num_cells] += (*d_flux)[step, i+g*d_num_cells] + RL[i+g*d_num_cells]*d_material->velocity(g)*d_dt
+	            - RF[i+g*d_num_cells]*(1 - d_material->beta_total(mat_map[i]))*d_material->velocity(g)*d_dt - (*d_flux)[step-1, i+g*d_num_cells];
+    }
+  }
+
+  (*d_Residual)[step] = Residual.norm(2);
+}
 //------------------------------------------------------------------------------//
 
 void TransientSolver::DEIM_offline()
@@ -482,7 +524,6 @@ void TransientSolver::DEIM_offline()
 
   d_inp->put("deim_rows", O.target_rows());
   d_inp->put("deim_cols", O.target_cols());
-
 }
 
 //----------------------------------------------------------------------------//
@@ -491,7 +532,6 @@ void TransientSolver::DEIM_online()
   d_x_deim = new callow::Vector(r_deim, 0.0);
 
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
-
   d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
   double v;
