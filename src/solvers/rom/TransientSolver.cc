@@ -270,29 +270,19 @@ void TransientSolver::Construct_Operator(double t, double dt)
 void TransientSolver::Refersh_Operator()
 {
   // if diffusion
-
-//  d_L = L_DEIM;
-//
-//  int * rows_L = d_L->rows();
-//  int* cols_L = d_L->columns();
-//  double* v_L = d_L->values();
-//  vectorized_matrix = v_L;
-
-
   if (deim_flag)
   {
-
      SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
 	 //SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
-	 //d_L = L;
-	 //double* v_L = d_L->values();
+    // d_L = L;
+    // double* v_L = d_L->values();
 	 //vectorized_matrix = v_L;
-     //d_b_deim = new callow::Vector(r_deim, 0.0);
+    // d_b_deim = new callow::Vector(r_deim, 0.0);
      d_b_deim = L_DEIM->VectorizedLossOpertator();
 //	 for (int i=0; i<15; i++ )
 //	 {
 //		 int id = l[i];
-//		 (*d_b_deim)(i) = vectorized_matrix[id];
+//		 (*d_b_deim)(i) = v_L[id];
 //	 }
      //d_b_deim = vectorized_matrix;
      DEIM_online();
@@ -306,25 +296,22 @@ void TransientSolver::Refersh_Operator()
     OperatorProjection Projector(1);
     Projector.SetOperators(d_L, d_flux_basis);
     Projector.Project(d_Lr);
-  }
-  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
+    // this assumes that a basis set is generated for each flux group, so the velocity
+    // is not collapsed.
+    int r = d_rf/d_number_groups;
 
-  // this assumes that a basis set is generated for each flux group, so the velocity
-  // is not collapsed.
-  int r = d_rf/d_number_groups;
-
-  for (int g=0; g<d_number_groups; g++)
-  {
-    for (int i=0; i<r; i++)
+    for (int g=0; g<d_number_groups; g++)
     {
-      for (int j=0; j<d_rf; j++)
+      for (int i=0; i<r; i++)
       {
-        (*d_A)(i + g*r, j) = (-(*d_Lr)(i + g*r, j)*d_material->velocity(g) + (*d_Gr)(i + g*r, j));
+        for (int j=0; j<d_rf; j++)
+        {
+          (*d_A)(i + g*r, j) = (-(*d_Lr)(i + g*r, j)*d_material->velocity(g) + (*d_Gr)(i + g*r, j));
+        }
       }
     }
-  }
+   }
 }
-
 
 //------------------------------------------------------------------------------------//
 void TransientSolver::step(int step, double t)
@@ -403,6 +390,7 @@ void TransientSolver::Solve(SP_state initial_state)
     size_t iteration = 1;
     for (; iteration <= d_maximum_iterations; ++iteration)
     {
+    	std::cout << "iteration = " << iteration << "\n";
       step(step_no, t);
 
       bool converged = check_convergence();
@@ -418,7 +406,7 @@ void TransientSolver::Solve(SP_state initial_state)
 
     // reconstruct the full solution
     reconstruct(step_no);
-    if (d_inp->check("ts_final_time")) ComputeResidual(step_no);
+    if (d_inp->check("greedy")) ComputeResidual(step_no);
 
     if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
  }
@@ -445,11 +433,11 @@ void TransientSolver::reconstruct(int step)
     v2[p] = (*d_sol_r)(p + d_rf);
   }
 
-  if (step == 100)
-  {
-    d_flux_basis->print_matlab("d_flux_basis");
-	v1.print_matlab("v1");
-  }
+//  if (step == 100)
+//  {
+//    d_flux_basis->print_matlab("d_flux_basis");
+//	v1.print_matlab("v1");
+//  }
   d_precursors_basis->multiply(v2, *d_P);
   double *phi = &(*d_phi)[0];
   double *C_ = &(*d_P)[0];
@@ -462,8 +450,8 @@ void TransientSolver::reconstruct(int step)
 
   for (int cell=0; cell<d_mesh->number_cells(); cell++)
   {
-   m = mat_map[cell];
-  (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
+     m = mat_map[cell];
+     (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
       	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
   }
 }
@@ -520,30 +508,49 @@ void TransientSolver::DEIM_offline()
 
   d_solver_deim->set_operators(Ur_deim, d_inp->template get<SP_input>("rom_solver_db"));
 
-  // pass target rows and columns to the input
+  // deim coefficient vector
+  d_x_deim = new callow::Vector(r_deim, 0.0);
 
+  // pass target rows and columns to the input
   d_inp->put("deim_rows", O.target_rows());
   d_inp->put("deim_cols", O.target_cols());
 }
 
 //----------------------------------------------------------------------------//
+
 void TransientSolver::DEIM_online()
 {
-  d_x_deim = new callow::Vector(r_deim, 0.0);
-
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
-  d_Lr = new callow::MatrixDense(d_rf, d_rf);
+  //d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
+//  double v;
+//  // construct the Left operator
+//  for (int r=0; r< r_deim; r++)
+//  {
+//    for (int i=0; i<d_rf; i++)
+//	{
+//	  for (int j=0; j<d_rf; j++)
+//	  {
+//	    v = (*d_x_deim)[r]*(*M_L[r])(i, j);
+//	    d_Lr->insert(i, j, v, 1);
+//      }
+//    }
+//  }
+
+  int r = d_rf/d_number_groups;
   double v;
-  // construct the Left operator
-  for (int r=0; r< r_deim; r++)
+  for (int g=0; g<d_number_groups; g++)
   {
-    for (int i=0; i<d_rf; i++)
-	{
-	  for (int j=0; j<d_rf; j++)
-	  {
-	    v = (*d_x_deim)[r]*(*M_L[r])(i, j);
-	    d_Lr->insert(i, j, v, 1);
+    for (int i=0; i<r; i++)
+    {
+      for (int j=0; j<d_rf; j++)
+      {
+        v = 0.0;
+        for (int d=0; d<r_deim; d++)
+        {
+          v += (*d_x_deim)[d]*(*M_L[d])(i+g*r, j);
+        }
+        (*d_A)(i + g*r, j) = (-v*d_material->velocity(g) + (*d_Gr)(i + g*r, j));
       }
     }
   }
@@ -653,7 +660,7 @@ bool TransientSolver::check_convergence()
   for (size_t i = 0; i < d_rf; ++i)
   {
      num += std::pow((*d_x0)[i] - (*d_sol_r)[i], 2);
-     dum +=  std::pow((*d_sol_r)[i], 2);
+     dum += std::pow((*d_sol_r)[i], 2);
   }
 
   d_residual_norm = std::sqrt(num)/std::sqrt(dum);

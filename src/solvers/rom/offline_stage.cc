@@ -39,8 +39,6 @@ offline_stage::offline_stage(SP_matrix A, SP_matrixDense Uf, SP_matrixDense UD, 
 
 vec_matrix offline_stage::Decompositon()
 {
-  detran::OperatorProjection projector(1);
-
   int rank = d_Uf->number_columns();
 
   Vector y(d_n, 0.0);
@@ -83,10 +81,9 @@ return Aq;
 
 void offline_stage::map_indices()
 {
-  DEIM D(d_U, d_r);
-  D.Search();
-  Ur_deim = D.ReducedBasis();
-  l = D.interpolation_indices();
+//  DEIM D(d_U, d_r);
+//  D.Search();
+//  l = D.interpolation_indices();
 
   for (int i=0; i < d_r; i++)
   {

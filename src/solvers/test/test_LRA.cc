@@ -208,7 +208,7 @@ InputDB::SP_input inp(new InputDB("LRA benchmark"));
   #
   InputDB::SP_input preconditioner_db(new InputDB("preconditioner_db"));
   preconditioner_db->put<double>("linear_solver_atol",              0.0);
-  preconditioner_db->put<double>("linear_solver_rtol",              1e-12);
+  preconditioner_db->put<double>("linear_solver_rtol",              1e-14);
   preconditioner_db->put<str>("linear_solver_type",              "gmres");
   preconditioner_db->put<int>("linear_solver_maxit",             5000);
   preconditioner_db->put<int>("linear_solver_gmres_restart",     30);
@@ -251,7 +251,7 @@ int test_LRA(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(2);
+  TS_2D::SP_mesh mesh = get_mesh(4);
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -340,21 +340,27 @@ int test_LRA_ROM(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(2);
+  TS_2D::SP_mesh mesh = get_mesh(4);
 
   //-------------------------------------------------------------------------//
   // ROM Basis
   //-------------------------------------------------------------------------//
 
-  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
-  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
+//  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
+//  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
+//  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
+//  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
+
+  // fm=4
+  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
+  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50_fm=4";
+  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
+  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
 
   int rc = 30;
   int rf = 50;
-  int n = 484;          // fm=2
-  //int n = 1936;           // fm=4
+  //int n = 484;          // fm=2
+  int n = 1936;           // fm=4
   //int n = 3025;           // fm=5
   int r_deim = 10;
 
@@ -430,16 +436,16 @@ int test_LRA_ROM(int argc, char *argv[])
   R.Solve(ic);
   time(&end);
   time_t elapsed = end - begin;
-  ProfilerStop();
   std::cout << "elapsed = " << elapsed << "\n";
+  ProfilerStop();
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_flux_rom_001_fm=2_r=50.txt");
+  flux->print_matlab("lra_flux_rom_001_fm=4_r=50.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_rom_001_fm=2_r=50.txt");
+  power->print_matlab("lra_power_rom_001_fm=4_r=50.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
@@ -461,26 +467,34 @@ int test_LRA_DEIM(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(2);
+  TS_2D::SP_mesh mesh = get_mesh(4);
 
   //-------------------------------------------------------------------------//
   // ROM_DEIM basis
   //-------------------------------------------------------------------------//
 
-  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
-  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
-  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_002_fm=2_r=15";
+  // fm=4
+  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
+  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50_fm=4";
+  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
+  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
+  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_fm=4";
+
+//fm= 2
+//    const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
+//    const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
+//    const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
+//    const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
+//    const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_002_fm=2_r=15";
 
   int rc = 30;
   int rf = 50;
-  int n = 484;  //fm=2;
-  //int n = 1936;  //fm=4;
+  //int n = 484;  //fm=2;
+  int n = 1936;  //fm=4;
   //int n =  3025;
   int r_deim = 15;
-  int nnz_diffusion = 5148;  //fm= 2
-  //int nnz_diffusion = 20944;  //fm = 4;
+  //int nnz_diffusion = 5148;  //fm= 2
+  int nnz_diffusion = 20944;  //fm = 4;
   //int nnz_diffusion = 32835; //fm = 5;
 
   SP_matrix basis_T;
@@ -562,16 +576,17 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   time(&end);
   time_t elapsed = end - begin;
-  ProfilerStop();
   std::cout << "elapsed = " << elapsed << "\n";
+
+  ProfilerStop();
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_flux_deim_001_fm=2_rl=15_r_50.txt");
+  flux->print_matlab("lra_flux_deim_001_fm=4_rl=15_r_50.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_deim_001_fm=2_rl=15_r=50.txt");
+  power->print_matlab("lra_power_deim_001_fm=4_rl=15_r=50.txt");
 
   return 0;
 }
