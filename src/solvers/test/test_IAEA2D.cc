@@ -1,3 +1,4 @@
+
 /*
  * test_IAEA2D.cc
  *
@@ -6,11 +7,7 @@
  */
 
 
-#define TEST_LIST \
-        FUNC(test_IAEA2D)\
-		FUNC(test_IAEA2D_ROM)\
-		FUNC(test_DEIM_snapshots)\
-		FUNC(test_IAEA_DEIM)
+#define TEST_LIST         FUNC(test_IAEA2D)		FUNC(test_IAEA2D_ROM)		FUNC(test_DEIM_snapshots)		FUNC(test_IAEA_DEIM)
 
 
 #include "TestDriver.hh"
@@ -45,6 +42,9 @@ typedef callow::MatrixDense::SP_matrix SP_matrix;
 typedef callow::Vector::SP_vector      SP_vector;
 
 
+int fmm = 10;
+
+double xs[] = {0.030120, 0.080032,  0.130032, 0.02, 0.04,  1.5, 0.4, 2, 0.3,  0.135, 0.040160, 0.010024, 0.085032};
 
 int main(int argc, char *argv[])
 {
@@ -66,7 +66,6 @@ double** get_samples(unsigned m, unsigned n)
     for (int j=0; j <n; j++)
 	{
 	  input >> data[i][j];
-	  std::cout<< data[i][j]<<std::endl;
 	}
   }
  return data;
@@ -78,6 +77,8 @@ InputDB::SP_input get_input()
  {
    InputDB::SP_input inp(new InputDB("IAEA-2D"));
    inp->put<std::string>("problem_type", "eigenvalue");
+   inp->put<std::string>("eigen_solver", "arnoldi");
+
    inp->put<int>("number_groups",                      2);
    inp->put<int>("dimension",                          2);
    inp->put<std::string>("equation",                           "diffusion");
@@ -104,7 +105,7 @@ InputDB::SP_input get_input()
     db->put<double>("linear_solver_atol",              1e-12);
     db->put<double>("linear_solver_rtol",              1e-12);
     db->put<std::string>("linear_solver_type",              "petsc");
-    db->put<int>("linear_solver_maxit",             5000);
+    db->put<int>("linear_solver_maxit",             10000);
     db->put<int>("linear_solver_gmres_restart",     30);
     db->put<int>("linear_solver_monitor_level",     0);
     db->put<std::string>("pc_type",                         "petsc_pc");
@@ -224,30 +225,56 @@ int test_IAEA2D(int argc, char *argv[])
   //-------------------------------------------------------------------------//
   // MATERIAL
   //-------------------------------------------------------------------------//
+
   inp->get<std::string>("equation") = "diffusion";
 
-  Mesh2D::SP_mesh mesh = get_mesh();
 
-  MatrixDense phi_0(mesh->number_cells(), 100);
-  MatrixDense phi_1(mesh->number_cells(), 100);
+  Mesh2D::SP_mesh mesh = get_mesh(fmm);
+
+  int n = mesh->number_cells();
+
+  mesh->display();
+
+
+  MatrixDense phi_0(n, 100);
+  MatrixDense phi_1(n, 100);
   Vector k(100);
 
   double** data = get_samples(100, 13);
+
+
+  // nominal solution
+  Material::SP_material mat_nominal = get_mat(xs);
+  EigenvalueManager<_2D> manager_nominal(inp, mat_nominal, mesh);
+  manager_nominal.solve();
+  State::SP_state flux_nominal = manager_nominal.state();
+  SP_vector flux_fom;
+  flux_fom = new Vector(n*2 ,0.0);
+
+  for (int i=0; i < n ; i++)
+  {
+    (*flux_fom)[i] =  manager_nominal.state()->phi(0)[i];
+    (*flux_fom)[n + i] =  manager_nominal.state()->phi(1)[i];
+  }
+
+  flux_fom->print_matlab("IAEA2D_fom_nominal_flux.txt");
+
+   time_t begin, end;
+   time(&begin);
+
   for (int i=0; i<100; i++)
   {
+	std::cout << "i = " << i << std::endl;
 	Material::SP_material mat = get_mat(data[i]);
     EigenvalueManager<_2D> manager(inp, mat, mesh);
     manager.solve();
     State::SP_state ic = manager.state();
-
-    std::cout << manager.state()->phi(0).size() << "\n";
-
     double* a ;
 	double* b;
     a = new double [manager.state()->phi(0).size()];
     b = new double [manager.state()->phi(1).size()];
 
-    for (int i=0; i< 8100; i++)
+    for (int i=0; i< n; i++)
     {
       a[i] = manager.state()->phi(0)[i];
       b[i] = manager.state()->phi(1)[i];
@@ -255,12 +282,18 @@ int test_IAEA2D(int argc, char *argv[])
     phi_0.insert_col(i, a);
     phi_1.insert_col(i, b);
     k[i] = manager.state()->eigenvalue();
-
   }
 
-  phi_0.print_matlab("IAEA_FOM_flux0.txt");
-  phi_1.print_matlab("IAEA_FOM_flux1.txt");
-  k.print_matlab("IAEA_FOM_eigenvalue.txt");
+
+  time(&end);
+  time_t elapsed = end - begin;
+
+  std::cout << "time elapsed = " << elapsed << std::endl;
+
+  phi_0.print_matlab("IAEA_FOM_flux0_fm=10.txt");
+  phi_1.print_matlab("IAEA_FOM_flux1_fm=10.txt");
+  k.print_matlab("IAEA_FOM_eigenvalue_fm=10.txt");
+
 
   return 0;
 }
@@ -278,20 +311,47 @@ int test_IAEA2D_ROM(int argc, char *argv[])
   inp->get<std::string>("equation") = "diffusion";
   inp->put<std::string>("operator", "diffusion");
 
+<<<<<<< Updated upstream
   Mesh2D::SP_mesh mesh = get_mesh();
 
   int r = 50;
+=======
+  //-------------------------------------------------------------------------//
+  // MESH
+  //-------------------------------------------------------------------------//
+  Mesh2D::SP_mesh mesh = get_mesh(fmm);
+>>>>>>> Stashed changes
   int n = mesh->number_cells();
+
+  //-------------------------------------------------------------------------//
+  // ROM
+  //-------------------------------------------------------------------------//
+
+  int r = 30;
   // get the basis
   SP_matrix U;
   U = new callow::MatrixDense(2*n, 2*r);
+  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_flux_basis_r=30_fm=10", U);
 
-  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_flux_basis_r=50", U);
+  Material::SP_material mat_nominal = get_mat(xs);
+
+  ROMSolver<_2D> ROM_nominal(inp, mesh, mat_nominal);
+  SP_vector  ROM_flux_nominal;
+  ROM_flux_nominal = new callow::Vector(2*n, 0.0);
+
+  ROM_nominal.Solve(U, ROM_flux_nominal);
+
+  double keff_rom_nominal = ROM_nominal.keff();
+
+  ROM_flux_nominal->print_matlab("IAEA2D_ROM_flux.txt");
+  std::cout << "keff_rom = " <<  keff_rom_nominal << std::endl;
+
+  //-------------------------------------------------------------------------//
+  // PARAMETRIC ROM
+  //-------------------------------------------------------------------------//
 
   MatrixDense phi_0(2*mesh->number_cells(), 100);
   Vector k(100);
-
-  // ROM
   double** data = get_samples(100, 13);
   for (int i=0; i<100; i++)
   {
@@ -307,18 +367,23 @@ int test_IAEA2D_ROM(int argc, char *argv[])
     phi_0.insert_col(i, flux);
     k[i] = keff_rom;
 
-    std::cout << "ROM k_eff= " << keff_rom << "\n";
+    std::cout << "ROM k_eff= " << keff_rom << std::endl;
    }
 
-  phi_0.print_matlab("IAEA_ROM_flux.txt");
-  k.print_matlab("IAEA_ROM_eigenvalue.txt");
+
+  time(&end);
+  time_t elapsed = end - begin;
+
+  std::cout << "time elapsed = " << elapsed << std::endl;
+  phi_0.print_matlab("IAEA_ROM_flux_fm=10.txt");
+  k.print_matlab("IAEA_ROM_eigenvalue_fm=10.txt");
+
 
  return 0;
 }
 
 
 int test_DEIM_snapshots(int argc, char *argv[])
-
 {
   typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
   typedef detran::DiffusionGainOperator::SP_gainoperator    SP_gainoperator;
@@ -326,12 +391,13 @@ int test_DEIM_snapshots(int argc, char *argv[])
 
   InputDB::SP_input inp = get_input();
 
+  double** data = get_samples(100, 13);
   inp->get<std::string>("equation") = "diffusion";
-  Material::SP_material mat = get_mat(false);
-  Mesh2D::SP_mesh mesh = get_mesh();
+  Material::SP_material mat0 = get_mat(data[0]);
+  Mesh2D::SP_mesh mesh = get_mesh(fmm);
 
-  SP_lossoperator A (new DiffusionLossOperator(inp, mat, mesh, false, 0.0, false, 1.0, false));
-  SP_gainoperator B (new DiffusionGainOperator(inp, mat, mesh, false));
+  SP_lossoperator A (new DiffusionLossOperator(inp, mat0, mesh, false, 0.0, false, 1.0, false));
+  SP_gainoperator B (new DiffusionGainOperator(inp, mat0, mesh, false));
 
   callow::MatrixDense::SP_matrix  L_snapshots;
   L_snapshots =  new callow::MatrixDense(A->number_nonzeros(), 100);
@@ -339,9 +405,9 @@ int test_DEIM_snapshots(int argc, char *argv[])
   callow::MatrixDense::SP_matrix  F_snapshots;
   F_snapshots =  new callow::MatrixDense(B->number_nonzeros(), 100);
 
-  double** data = get_samples(100, 13);
   for (int i=0; i< 100; i++)
   {
+	std::cout << i << std::endl;
     Material::SP_material mat = get_mat(data[i]);
 
     SP_lossoperator A (new DiffusionLossOperator(inp, mat, mesh, false, 0.0, false, 1.0, false));
@@ -350,10 +416,10 @@ int test_DEIM_snapshots(int argc, char *argv[])
     L_snapshots->insert_col(i, A->values());
 
     F_snapshots->insert_col(i, B->values());
- }
+  }
 
-  L_snapshots->print_matlab("L_snapshots.txt");
-  F_snapshots->print_matlab("F_snapshots.txt");
+  L_snapshots->print_matlab("IAEA2D_L_snapshots_fm=10.txt");
+  F_snapshots->print_matlab("IAEA2D_F_snapshots_fm=10.txt");
 
 return 0;
 }
@@ -377,28 +443,32 @@ int test_IAEA_DEIM(int argc, char *argv[])
   InputDB::SP_input inp = get_input();
   inp->get<std::string>("equation") = "diffusion";
   Material::SP_material mat = get_mat(xs);
-  Mesh2D::SP_mesh mesh = get_mesh();
+
+  Mesh2D::SP_mesh mesh = get_mesh(fmm);
+
 
  // 1- offline
+  time_t begin_offline, end_offline;
+  time(&begin_offline);
   int n = mesh->number_cells();
   SP_lossoperator A (new DiffusionLossOperator(inp, mat, mesh, false, 0.0, false, 1.0, false));
   SP_gainoperator B (new DiffusionGainOperator(inp, mat, mesh, false));
 
-  int rL = 15;
-  int rF = 5;
-  int r = 50;
+  int rL = 16;
+  int rF = 1;
+  int r = 30;
 
   SP_matrix UL;
   UL = new callow::MatrixDense(A->number_nonzeros(), rL);
-  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_L_basis", UL);
+  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_L_basis_fm=10_r=16", UL);
 
   SP_matrix UF;
-  UF = new callow::MatrixDense(520000, rF);
-  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_F_basis", UF);
+  UF = new callow::MatrixDense(B->number_nonzeros(), rF);
+  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_F_basis_fm=10_r=1", UF);
 
   SP_matrix U;
   U = new callow::MatrixDense(2*n, 2*r);
-  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_flux_basis_r=50", U);
+  ROMBasis::GetBasis("../../../source/src/solvers/test/rom_basis/IAEA2D_flux_basis_r=30_fm=10", U);
 
   offline_stage O(A, U, UL, rL);
   vec_matrix M_L;
@@ -414,13 +484,16 @@ int test_IAEA_DEIM(int argc, char *argv[])
   Udeim_F = O_F.Ur_deim;
   int* l_F = O_F.Interpolation_indices();
 
+  time(&end_offline);
+
   SP_solver solver_L;
   solver_L = LinearSolverCreator::Create(inp->template get<SP_input>("inner_solver_db"));
   solver_L->set_operators(Udeim_L, inp->template get<SP_input>("inner_solver_db"));
 
-  SP_solver solver_F;
-  solver_F = LinearSolverCreator::Create(inp->template get<SP_input>("inner_solver_db"));
-  solver_F->set_operators(Udeim_F, inp->template get<SP_input>("inner_solver_db"));
+    SP_solver solver_F;
+    solver_F = LinearSolverCreator::Create(inp->template get<SP_input>("inner_solver_db"));
+    solver_F->set_operators(Udeim_F, inp->template get<SP_input>("inner_solver_db"));
+
 
   SP_eigensolver eigensolver;
   eigensolver = Creator_T::Create(inp->template get<SP_input>("eigen_solver_db"));
@@ -434,9 +507,6 @@ int test_IAEA_DEIM(int argc, char *argv[])
 
   for (int sample=0; sample < 100; sample++)
   {
-	std::cout << "sample =  " << sample << "\n";
-
-    std::cout << "************** DEIM ****************\n";
 
     Material::SP_material mat = get_mat(data[sample]);
     SP_lossoperator A (new DiffusionLossOperator(inp, mat, mesh, false, 0.0, false, 1.0, false));
@@ -485,7 +555,8 @@ int test_IAEA_DEIM(int argc, char *argv[])
 	  (*b_F)(i) = vectorized_F_nnz[id];
     }
 
-    solver_F->solve(*b_F, *x_F);
+    if (rF > 1) solver_F->solve(*b_F, *x_F);
+    else if (rF == 1) (*x_F)[0] = (*b_F)[0]/(*Udeim_F)(0, 0);
 
     SP_matrix Lr;
     Lr = new MatrixDense(2*r, 2*r);
@@ -543,13 +614,16 @@ int test_IAEA_DEIM(int argc, char *argv[])
     phi.insert_col(sample, a);
   }
 
-  phi.print_matlab("IAEA_DEIM_flux.txt");
-  k_eff.print_matlab("IAEA_DEIM_eigenvalue.txt");
+  time(&end);
+  time_t elapsed = end - begin;
+
+  std::cout << "time elapsed = " << elapsed << std::endl;
+  std::cout << "offline time elapsed = " << end_offline - begin_offline << std::endl;
+
+
+  phi.print_matlab("IAEA_DEIM_flux_fm=10.txt");
+  k_eff.print_matlab("IAEA_DEIM_eigenvalue_fm=10.txt");
 
   return 0;
 
 }
-
-
-
-

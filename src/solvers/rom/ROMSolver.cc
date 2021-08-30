@@ -107,9 +107,11 @@ void ROMSolver<D>::Solve(SP_matrix d_U, SP_vector sol)
    Br = new MatrixDense(d_r, d_r);
    P.Project(Br);
    eigensolver->set_operators(Br, Ar);
+   Br->print_matlab("IAEA_projected_F_ROM_fm=5.txt");
   }
 
   else eigensolver->set_operators(Ar);
+  Ar->print_matlab("IAEA_projected_L_ROM_fm=5.txt");
 
   SP_vector x_rom;
   SP_vector x;
