@@ -251,7 +251,7 @@ int test_LRA(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(4);
+  TS_2D::SP_mesh mesh = get_mesh(2);
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -327,7 +327,6 @@ int test_LRA(int argc, char *argv[])
 //---------------------------------------------------------------------------//
 int test_LRA_ROM(int argc, char *argv[])
 {
-
   typedef TimeStepper<_2D> TS_2D;
   typedef callow::MatrixDense::SP_matrix            SP_matrix;
   typedef callow::Vector::SP_vector                 SP_vector;
@@ -340,34 +339,51 @@ int test_LRA_ROM(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(4);
+  int fm = 2;
+  TS_2D::SP_mesh mesh = get_mesh(fm);
 
   //-------------------------------------------------------------------------//
   // ROM Basis
   //-------------------------------------------------------------------------//
 
-//  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
-//  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
-//  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
-//  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
 
+  const char* temperature_basis;
+  const char* flux_basis;
+  const char* precursors_basis;
+  const char* XS_basis;
+
+  if (fm == 2)
+  {
+	 temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
+	 flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=2";
+	 precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
+	 XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
+  }
+
+  else if (fm == 4)
+  {
   // fm=4
-  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=4";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
-  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
+     temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
+     flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=4";
+     precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
+     XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
+  }
 
-
+  else if (fm ==5)
+  {
   //fm= 5
-//  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=5";
-//  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=5";
-//  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30_fm=5";
-//  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
+      temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=5";
+      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=5";
+      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30_fm=5";
+      XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
+  }
 
   int rc = 30;
   int rf = 30;
+
+  int n = (fm*11)*(fm*11);
   //int n = 484;          // fm=2
-  int n = 1936;           // fm=4
+  //int n = 1936;           // fm=4
   //int n = 3025;           // fm=5
   int r_deim = 10;
 
@@ -448,11 +464,11 @@ int test_LRA_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_flux_rom_001_fm=4_r=30.txt");
+  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_rom_001_fm=2_r=30.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_power_rom_001_fm=4_r=30.txt");
+  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_rom_001_fm=2_r=30.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
@@ -474,43 +490,68 @@ int test_LRA_DEIM(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(4);
+
+  int fm = 2;
+  int nnz_diffusion;
+  const char* temperature_basis;
+  const char* flux_basis;
+  const char* precursors_basis;
+  const char* XS_basis;
+  const char* deim_basis;
+
+  TS_2D::SP_mesh mesh = get_mesh(fm);
 
   //-------------------------------------------------------------------------//
   // ROM_DEIM basis
   //-------------------------------------------------------------------------//
 
+   if (fm == 5)
+   {
+     //fm= 5
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=5";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=5";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30_fm=5";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
+    deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=5_r=15";
 
-  //fm= 5
-//  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=5";
-//  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=5";
-//  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30_fm=5";
-//  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
-//  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=5_r=15";
+   nnz_diffusion = 32835;
 
-  // fm=4
-  const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=4";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
-  const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
-  const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=4_r=15";
+   }
+   else if (fm == 4)
+   {
+      // fm=4
+      temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis_fm=4";
+      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=4";
+      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_coarse_30_fm=4";
+       XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
+       deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=4_r=15";
 
-//fm= 2
-//    const char* temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
-//    const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_50";
-//    const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
-//    const char* XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
-//    const char* deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=2_r=30";
+      nnz_diffusion = 20944;
+   }
+
+   else if (fm == 2)
+   {
+      //fm= 2
+      temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_temperature_basis";
+      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=2";
+      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
+      XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
+      deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=2_r=15";
+
+      nnz_diffusion = 5148;
+   }
 //
+  int n = (fm*11)*(fm*11);
   int rc = 30;
   int rf = 30;
+
   //int n = 484;  //fm=2;
-  int n = 1936;  //fm=4;
+  //int n = 1936;  //fm=4;
   //int n =  3025;
   int r_deim = 15;
 
-  //int nnz_diffusion = 5148;  //fm= 2
-  int nnz_diffusion = 20944;  //fm = 4;
+  // int nnz_diffusion = 5148;  //fm= 2
+  //int nnz_diffusion = 20944;  //fm = 4;
   //int nnz_diffusion = 32835; //fm = 5;
 
   SP_matrix basis_T;
@@ -598,11 +639,11 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_flux_deim_001_fm=4_rl=15_r_30.txt");
+  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_deim_001_fm=2_rl=15_r_30.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_power_deim_001_fm=4_rl=15_r=30.txt");
+  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_deim_001_fm=2_rl=15_r=30.txt");
 
   return 0;
 }
