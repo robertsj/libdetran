@@ -358,6 +358,7 @@ InputDB::SP_input get_input()
    db_deim->put<int>("linear_solver_gmres_restart",     30);
    db_deim->put<int>("linear_solver_monitor_level",     0);
    //db_deim->put<string>("pc_type",                         "petsc_pc");
+   inp->put<string>("greedy",                  "greedy");
 
    inp->put<InputDB::SP_input>("deim_db",   db_deim);
 
@@ -522,7 +523,7 @@ int test_TWIGL_ROM(int argc, char *argv[])
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
   printf("%1.14f", elapsed);
-
+  R.Residual()->print_matlab("LRA_residual.txt");
  return 0;
 }
 
