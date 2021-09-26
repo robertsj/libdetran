@@ -82,6 +82,10 @@ public:
   SP_matrix precursors() {return d_precursors;}
   /// power getter
   SP_vector power() {return d_power;}
+  /// spatail power
+  SP_matrix spatial_power() {return d_spatial_power;}
+
+  SP_matrix Temperature() {return d_T;}
 
   SP_vector Residual(){return d_Residual;}
 
@@ -118,8 +122,10 @@ private:
   SP_matrix d_flux_r;
   /// Reduced precursors vector
   SP_matrix d_precursors_r;
+  /// DEIM vectorized matrix
   SP_vector vectorized_matrix;
-
+  /// Temperature matrix
+  SP_matrix d_T;
   /// Time step size
   double d_dt;
   /// Final time
@@ -170,6 +176,8 @@ private:
   /// power
   SP_vector d_power;
   /// DEIM interpolation indices
+
+  SP_matrix d_spatial_power;
   int* l;
   ///
   SP_matrix d_L_deim;
