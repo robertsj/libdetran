@@ -78,6 +78,8 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
   d_flux = new callow::MatrixDense(d_number_groups*d_num_cells, d_number_steps+1);
   // vector of the power at all time steps
   d_power = new callow::Vector(d_number_steps+1);
+  // matrix of the spatail power
+  d_spatial_power = new callow::MatrixDense(d_num_cells, d_number_steps+1);
 
   XS = new callow::MatrixDense(d_num_cells, d_number_steps+1);
 
@@ -314,7 +316,7 @@ void TransientSolver::Refersh_Operator()
 }
 
 //------------------------------------------------------------------------------------//
-void TransientSolver::step(int step, double t)
+void TransientSolver::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, false);
 
@@ -406,9 +408,21 @@ void TransientSolver::Solve(SP_state initial_state)
 
     // reconstruct the full solution
     reconstruct(step_no);
-    if (d_inp->check("greedy")) ComputeResidual(step_no);
 
-    if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
+    /// need to store the temperature
+
+    if (d_inp->check("greedy"))
+    {
+       std::cout << " greedy ***************\n";
+       ComputeResidual(step_no);
+    }
+
+    if (d_multiphysics)
+    {
+      *d_vec_multiphysics[0] = *d_multiphysics;
+       double *y_ = &d_multiphysics->variable(0)[0];
+       d_T->insert_col(step_no+1, y_, 0);
+    }
  }
 
 }
@@ -426,6 +440,7 @@ void TransientSolver::reconstruct(int step)
   {
     v1[f] = (*d_sol_r)(f);
   }
+
   d_flux_basis->multiply(v1, *d_phi);
 
   for (int p=0; p<d_rc; p++)
@@ -433,11 +448,6 @@ void TransientSolver::reconstruct(int step)
     v2[p] = (*d_sol_r)(p + d_rf);
   }
 
-//  if (step == 100)
-//  {
-//    d_flux_basis->print_matlab("d_flux_basis");
-//	v1.print_matlab("v1");
-//  }
   d_precursors_basis->multiply(v2, *d_P);
   double *phi = &(*d_phi)[0];
   double *C_ = &(*d_P)[0];
@@ -451,8 +461,11 @@ void TransientSolver::reconstruct(int step)
   for (int cell=0; cell<d_mesh->number_cells(); cell++)
   {
      m = mat_map[cell];
-     (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
-      	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
+//     (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
+//      	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
+     (*d_spatial_power)(cell, step+1) = phi[cell]*d_material->sigma_f(m, 0) +
+               phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
+     (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
   }
 }
 //------------------------------------------------------------------------------//
@@ -464,26 +477,27 @@ void TransientSolver::ComputeResidual(int step)
   callow::Vector RL(m, 0.0);
   callow::Vector RF(m, 0.0);
 
+  std::cout << step << "\n";
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
   d_L->multiply(*d_phi, RL);
 
-  if (step == 100) {RL.print_matlab("RL"); d_L->print_matlab("d_L");}
-
   d_G->multiply(*d_phi, RF);
-
-  if (step == 100) RL.print_matlab("RF");
 
   for(int g=0; g< d_number_groups; g++)
   {
     for (int i=0; i < d_num_cells; i++)
     {
+      int m = mat_map[i];
+
       for (int I=0; I<d_precursors_group; I++)
       {
-	    Residual[i + g*d_num_cells] += -(*d_P)[i+I*d_num_cells]*d_material->lambda(I)*d_material->velocity(g)*d_material->chi(i, g)*d_dt ;
+	    Residual[i + g*d_num_cells] += (*d_precursors)(i+I*d_num_cells, step+1)*d_material->lambda(I)*d_material->velocity(g)*d_material->chi(m, g)*d_dt ;
       }
-      Residual[i + g*d_num_cells] += (*d_flux)[step, i+g*d_num_cells] + RL[i+g*d_num_cells]*d_material->velocity(g)*d_dt
-	            - RF[i+g*d_num_cells]*(1 - d_material->beta_total(mat_map[i]))*d_material->velocity(g)*d_dt - (*d_flux)[step-1, i+g*d_num_cells];
+
+      Residual[i + g*d_num_cells] += (*d_flux)(i+g*d_num_cells, step) - RL(i+g*d_num_cells)*d_material->velocity(g)*d_dt
+	                                 + RF(i+g*d_num_cells)*(1 - d_material->beta_total(m))*d_material->velocity(g)*d_dt
+									 - (*d_flux)(i+g*d_num_cells, step+1);
     }
   }
 
@@ -576,6 +590,8 @@ set_multiphysics(SP_multiphysics ic,
   d_vec_multiphysics.resize(d_order);
   d_multiphysics_0 = new MultiPhysics(*ic);
 
+  d_T = new callow::MatrixDense(U_multiphysics->number_columns(), d_number_steps+1);
+
   for (int i = 0; i < d_order; ++i)
   {
     d_vec_multiphysics[i] = new MultiPhysics(*ic);
@@ -635,9 +651,11 @@ update_multiphysics(const double t, const double dt, const size_t order,  vec_ma
       P[j] = v / bdf_coefs[order-1][0];
     } // end element loop
 
+
     std::cout << "Pnew[0]=" << P[0]  << std::endl;
 
   } // end variable loop
+
 }
 
 //---------------------------------------------------------------------------//
