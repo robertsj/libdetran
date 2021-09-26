@@ -235,6 +235,8 @@ InputDB::SP_input inp(new InputDB("LRA benchmark"));
   inp->put<InputDB::SP_input>("eigen_solver_db",        db);
   inp->put<InputDB::SP_input>("rom_solver_db",          db);
 
+  inp->put<string>("greedy",                  "greedy");
+
   return inp;
 
 }
@@ -339,7 +341,7 @@ int test_LRA_ROM(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  int fm = 2;
+  int fm = 4;
   TS_2D::SP_mesh mesh = get_mesh(fm);
 
   //-------------------------------------------------------------------------//
@@ -464,11 +466,19 @@ int test_LRA_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_rom_001_fm=2_r=30.txt");
+  //flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_rom_001_fm=2_r=30.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_rom_001_fm=2_r=30.txt");
+  //power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_rom_001_fm=2_r=30.txt");
+
+  SP_matrix spatial_power;
+  spatial_power = R.spatial_power();
+  spatial_power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_spatial_rom_deim_001_fm=4_rl=15_r=30.txt");
+
+  SP_matrix T;
+  T = R.Temperature();
+  T->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_4/lra_Temperature_rom_001_fm=4_rl=15_r=30.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
@@ -491,7 +501,7 @@ int test_LRA_DEIM(int argc, char *argv[])
   //-------------------------------------------------------------------------//
 
 
-  int fm = 2;
+  int fm = 4;
   int nnz_diffusion;
   const char* temperature_basis;
   const char* flux_basis;
@@ -639,11 +649,21 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_deim_001_fm=2_rl=15_r_30.txt");
+  //flux->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_flux_deim_001_fm=4_rl=15_r_30.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_deim_001_fm=2_rl=15_r=30.txt");
+  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_deim_001_fm=4_rl=15_r=30.txt");
+
+  SP_matrix spatial_power;
+  spatial_power = R.spatial_power();
+  spatial_power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_spatial_power_deim_001_fm=4_rl=15_r=30.txt");
+
+  SP_matrix T;
+  T = R.Temperature();
+  T->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_Temperature_deim_001_fm=4_rl=15_r=30.txt");
+
+
 
   return 0;
 }
