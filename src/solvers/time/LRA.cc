@@ -309,14 +309,11 @@ void LRA::set_DEIM(SP_matrix DEIM_basis_)
   DEIM_basis = DEIM_basis_;
   int r_deim = DEIM_basis->number_columns();
   DEIM D(DEIM_basis, r_deim);
-  D.Search();
 
   l = D.interpolation_indices();
 
   Ur_deim = new callow::MatrixDense(r_deim, r_deim);
   Ur_deim = D.ReducedBasis();
-
-  Ur_deim->print_matlab("lra_reduced_deim.txt");
 
   LinearSolver::SP_db p(new detran_utilities::InputDB("callow_db"));
   p->put<std::string>("linear_solver_type", "petsc");
@@ -326,6 +323,7 @@ void LRA::set_DEIM(SP_matrix DEIM_basis_)
   p->put<int>("linear_solver_maxit",                   1000);
   p->put<int>("linear_solver_monitor_level", 0);
   p->put<int>("linear_solver_monitor_diverge", 0);
+
   d_solver_deim = LinearSolverCreator::Create(p);
 
   d_solver_deim->set_operators(Ur_deim, p);

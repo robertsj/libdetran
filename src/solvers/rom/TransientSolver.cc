@@ -275,18 +275,9 @@ void TransientSolver::Refersh_Operator()
   if (deim_flag)
   {
      SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
-	 //SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
-    // d_L = L;
-    // double* v_L = d_L->values();
-	 //vectorized_matrix = v_L;
-    // d_b_deim = new callow::Vector(r_deim, 0.0);
+
      d_b_deim = L_DEIM->VectorizedLossOpertator();
-//	 for (int i=0; i<15; i++ )
-//	 {
-//		 int id = l[i];
-//		 (*d_b_deim)(i) = v_L[id];
-//	 }
-     //d_b_deim = vectorized_matrix;
+
      DEIM_online();
   }
 
@@ -320,10 +311,6 @@ void TransientSolver::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, false);
 
-//  for (int cell=0; cell<d_num_cells; cell++)
-//  {
-//    XS->insert(cell, step, d_material->sigma_a(cell, 0));
-//  }
   if (d_material->update_material)
 
   Refersh_Operator();
@@ -347,7 +334,6 @@ void TransientSolver::step(int step_no, double t)
 
   d_solver->solve(*d_sol0_r, *d_sol_r);
 
-  //reconstruct(step);
 
   if (d_multiphysics)
   {
@@ -409,14 +395,12 @@ void TransientSolver::Solve(SP_state initial_state)
     // reconstruct the full solution
     reconstruct(step_no);
 
-    /// need to store the temperature
+//    if (d_inp->check("greedy"))
+//    {
+//       ComputeResidual(step_no);
+//    }
 
-    if (d_inp->check("greedy"))
-    {
-       std::cout << " greedy ***************\n";
-       ComputeResidual(step_no);
-    }
-
+    // store the temperature
     if (d_multiphysics)
     {
       *d_vec_multiphysics[0] = *d_multiphysics;
@@ -431,8 +415,6 @@ void TransientSolver::Solve(SP_state initial_state)
 
 void TransientSolver::reconstruct(int step)
 {
-  //callow::Vector C(d_precursors_group*d_num_cells, 0.0);
-
   callow::Vector v1(d_rf, 0.0);
   callow::Vector v2(d_rc, 0.0);
 
@@ -461,8 +443,7 @@ void TransientSolver::reconstruct(int step)
   for (int cell=0; cell<d_mesh->number_cells(); cell++)
   {
      m = mat_map[cell];
-//     (*d_power)[step+1] += phi[cell]*d_material->sigma_f(m, 0) +
-//      	                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
+
      (*d_spatial_power)(cell, step+1) = phi[cell]*d_material->sigma_f(m, 0) +
                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
      (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
@@ -535,21 +516,6 @@ void TransientSolver::DEIM_offline()
 void TransientSolver::DEIM_online()
 {
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
-  //d_Lr = new callow::MatrixDense(d_rf, d_rf);
-
-//  double v;
-//  // construct the Left operator
-//  for (int r=0; r< r_deim; r++)
-//  {
-//    for (int i=0; i<d_rf; i++)
-//	{
-//	  for (int j=0; j<d_rf; j++)
-//	  {
-//	    v = (*d_x_deim)[r]*(*M_L[r])(i, j);
-//	    d_Lr->insert(i, j, v, 1);
-//      }
-//    }
-//  }
 
   int r = d_rf/d_number_groups;
   double v;
@@ -597,7 +563,7 @@ set_multiphysics(SP_multiphysics ic,
     d_vec_multiphysics[i] = new MultiPhysics(*ic);
   }
 
-  /// UT\Sigma_f U1
+  /// UT Sigma_f U1
   for ( int g=0; g<d_number_groups; g++)
   {
     SP_matrix TF;

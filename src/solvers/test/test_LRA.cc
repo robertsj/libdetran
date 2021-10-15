@@ -501,7 +501,7 @@ int test_LRA_DEIM(int argc, char *argv[])
   //-------------------------------------------------------------------------//
 
 
-  int fm = 4;
+  int fm = 2;
   int nnz_diffusion;
   const char* temperature_basis;
   const char* flux_basis;
@@ -653,15 +653,15 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_power_deim_001_fm=4_rl=15_r=30.txt");
+  power->print_matlab("lra_power_deim_001_fm=4_rl=15_r=30.txt");
 
   SP_matrix spatial_power;
   spatial_power = R.spatial_power();
-  spatial_power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_spatial_power_deim_001_fm=4_rl=15_r=30.txt");
+  //spatial_power->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_spatial_power_deim_001_fm=4_rl=15_r=30.txt");
 
   SP_matrix T;
   T = R.Temperature();
-  T->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_Temperature_deim_001_fm=4_rl=15_r=30.txt");
+  //T->print_matlab("/home/rabab/research/Detran_ROM/LRA/snapshots/fm_2/lra_Temperature_deim_001_fm=4_rl=15_r=30.txt");
 
 
 

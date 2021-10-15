@@ -37,11 +37,11 @@ class DEIM
 
 	virtual ~DEIM(){}
 
-	void Search();
-
 	/// getter of the interpolation indices
 	int* interpolation_indices()
 	{
+
+	  Search();
       return d_l;
 	}
 
@@ -67,6 +67,13 @@ class DEIM
     SP_matrixDense Ur;
 
     LinearSolverCreator::SP_db db;
+
+    /// select interpolation indices
+    void Search();
+
+    /// Find the index of the maximum absolute value
+    int argMax(double v[]);
+
     LinearSolver::SP_db get_db()
     {
       LinearSolver::SP_db p(new detran_utilities::InputDB("callow_db"));
@@ -74,10 +81,6 @@ class DEIM
 	  p->put<double>("linear_solver_atol",                 1e-16);
 	  p->put<double>("linear_solver_rtol",                 1e-15);
 	  p->put<std::string>("linear_solver_type", "gmres");
-
-	  //p->put<std::string>("linear_solver_type", "petsc");
-	  //p->put<std::string>("pc_type", "petsc_pc");
-	  //p->put<std::string>("petsc_pc_type", "lu");
       p->put<int>("linear_solver_maxit", 50);
 	  p->put<int>("linear_solver_gmres_restart", 16);
 	  p->put<int>("linear_solver_maxit",                   2000);
@@ -86,7 +89,11 @@ class DEIM
 
 	  return p;
  }
-    void findIndex(int col);
+
+    SP_vector b;
+
+    SP_vector x;
+
 };
 } /// end of namespace
 
