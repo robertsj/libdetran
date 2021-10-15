@@ -24,16 +24,16 @@ offline_stage::offline_stage(SP_matrix A, SP_matrixDense Uf, SP_matrixDense UD, 
  d_Uf(Uf)
 
 {
-  //Ensure(A->number_nonzeros() == UD->number_rows());
+  Ensure(A->number_nonzeros() == UD->number_rows());
   int d_n = A->number_columns();
   int d_m = A->number_rows();
 
   DEIM D(d_U, d_r);
-  D.Search();
 
   l = D.interpolation_indices();
 
   Ur_deim = new callow::MatrixDense(d_r, d_r);
+  //SP_matrix Ur_deim;
   Ur_deim = D.ReducedBasis();
 }
 
@@ -43,6 +43,7 @@ vec_matrix offline_stage::Decompositon()
 
   Vector y(d_n, 0.0);
   Vector y2(rank, 0.0);
+
   // convert each vector to matrix and project
   for (int r=0; r< d_r; r++)
   {
@@ -78,13 +79,8 @@ return Aq;
 }
 
 
-
 void offline_stage::map_indices()
 {
-//  DEIM D(d_U, d_r);
-//  D.Search();
-//  l = D.interpolation_indices();
-
   for (int i=0; i < d_r; i++)
   {
     d_target_cols.push_back(d_cols[l[i]]);
