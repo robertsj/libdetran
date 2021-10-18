@@ -17,7 +17,8 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
  d_material(material),
  d_inp(inp),
  d_precursors_basis(precursors_basis),
- d_flux_basis(flux_basis)
+ d_flux_basis(flux_basis),
+ d_maximum_iterations(1)
 {
   d_num_cells = d_mesh->number_cells();
   d_number_groups = d_material->number_groups();
@@ -375,10 +376,9 @@ void TransientSolver::Solve(SP_state initial_state)
   {
     t += d_dt;
 
-    size_t iteration = 1;
+    size_t iteration = 0;
     for (; iteration <= d_maximum_iterations; ++iteration)
     {
-    	std::cout << "iteration = " << iteration << "\n";
       step(step_no, t);
 
       bool converged = check_convergence();
@@ -394,11 +394,6 @@ void TransientSolver::Solve(SP_state initial_state)
 
     // reconstruct the full solution
     reconstruct(step_no);
-
-//    if (d_inp->check("greedy"))
-//    {
-//       ComputeResidual(step_no);
-//    }
 
     // store the temperature
     if (d_multiphysics)
