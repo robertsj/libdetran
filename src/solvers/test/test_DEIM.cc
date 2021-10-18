@@ -9,8 +9,7 @@
 
 
 #define TEST_LIST\
-        FUNC(test_DEIM)\
-        FUNC(test_offline)
+        FUNC(test_DEIM)
 
 #include "TestDriver.hh"
 #include "solvers/rom/ROMBasis.hh"
@@ -18,7 +17,6 @@
 #include "solvers/rom/DEIM.hh"
 #include "utilities/MathUtilities.hh"
 #include "solvers/EigenvalueManager.hh"
-#include "solvers/rom/ParametricRom.hh"
 #include "projection_fixture.hh"
 #include "solvers/mg/DiffusionLossOperator.hh"
 #include "solvers/mg/DiffusionGainOperator.hh"
@@ -49,65 +47,23 @@ int test_DEIM(int argc, char *argv[])
 {
 
  SP_matrix U;
- U = new callow::MatrixDense(976, 976);
- const char* fname= "/home/rabab/Desktop/DEIM_basis_R";
+ U = new callow::MatrixDense(800, 100);
+ const char* fname= "./../../../source/src/solvers/test/rom_basis/test_deim_basis";
  ROMBasis::GetBasis(fname, U);
 
- DEIM D(U, 20);
- D.Search();
+ DEIM D(U, 10);
+
  int* l = D.interpolation_indices();
  SP_matrix Um;
  Um = new callow::MatrixDense(20, 20);
  Um = D.ReducedBasis();
 
- DEIM D2(U, 20);
- D2.Search();
- //int* l2 = D2.interpolation_indices();
-return 0;
-}
-
-int test_offline(int argc, char *argv[])
-{
-  SP_matrix UL;
-  UL = new callow::MatrixDense(976, 976);
-  const char* fname1= "/home/rabab/Desktop/DEIM_basis_L";
-  ROMBasis::GetBasis(fname1, UL);
-
-  SP_matrix UR;
-  UR = new callow::MatrixDense(560, 560);
-  const char* fname2= "/home/rabab/Desktop/DEIM_basis_R";
-  ROMBasis::GetBasis(fname2, UR);
-
-  SP_matrix Uf;
-  Uf = new callow::MatrixDense(280, 14);
-  const char* fname3= "/home/rabab/Desktop/flux_basis";
-  ROMBasis::GetBasis(fname3, Uf);
-
-  Mesh1D::SP_mesh mesh = get_mesh(1, "core");
-  Material::SP_material mat = get_mat();
-  InputDB::SP_input input = get_input();
-
-  input->put<std::string>("operator", "diffusion");
-  input->put<std::string>("equation", "diffusion");
-
-
-  ParametricRom<_1D> R(Uf, UL,  UR, input,  mesh, mat, 15);
-  SP_matrix_sparse d_A;
-  SP_lossoperator A (new DiffusionLossOperator(input, mat, mesh, false, 0.0, false, 1.0));
-  SP_gainoperator B (new DiffusionGainOperator(input, mat, mesh, false));
-
-  d_A = A;
-  offline_stage off(A, Uf, UL, 2);
-  R.solve();
-
-  //off.VectorToMatrix();
-  EigenvalueManager<_1D> manager(input, mat, mesh);
-
-  manager.solve();
-  double keff_fom = manager.state()->eigenvalue();
-
-  std::cout << keff_fom << "\n";
-
+ TEST(l[0] == 130);
+ TEST(l[1] == 576);
+ TEST(l[2] == 794);
+ TEST(l[3] == 61);
+ TEST(l[4] == 639);
+ TEST(l[5] == 744);
 
 return 0;
 }
