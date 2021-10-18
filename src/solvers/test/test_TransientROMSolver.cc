@@ -83,6 +83,8 @@ return 0;
 int test_TransientSolver_rom(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
+  typedef callow::Vector::SP_vector                 SP_vector;
+
   InputDB::SP_input inp = get_input();
   Mesh1D::SP_mesh mesh = get_mesh(3);
 
@@ -128,6 +130,14 @@ int test_TransientSolver_rom(int argc, char *argv[])
   time(&end);
   time_t elapsed = end - begin;
   printf("time elapsed %1.6f\n", elapsed);
+
+  SP_matrix flux;
+  flux = R.flux();
+  flux->print_matlab("1D_flux.txt");
+
+  SP_vector power;
+  power = R.power();
+  power->print_matlab("1D_power.txt");
 
 return 0;
 }
