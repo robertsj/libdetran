@@ -51,4 +51,6 @@ class KineticMatrices
    int d_rp;
    /// Flux rank
    int d_rf;
+
+   double d_dt;
 };

@@ -29,7 +29,6 @@
 #include "TransientSolver.hh"
 #include "solvers/rom/ROMSolver.hh"
 #include <time.h>
-#include "/home/rabab/opt/gperftools/src/gperftools/profiler.h"
 
 
 
@@ -456,8 +455,8 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
  TS_2D::SP_mesh mesh = get_mesh(3);
 
- const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
- const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
+ const char* flux_basis = "/home/rabab/Desktop/twigl_ramp_flux_basis_r=15";
+ const char* precursors_basis = "/home/rabab/Desktop/twigl_ramp_precursors_basis_r=15";
 
   int r = 15;
   int n = mesh->number_cells();
@@ -500,15 +499,12 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
 
   ic->scale(1.0/F);
-  ProfilerStart("test_TWIGL_rom.prof");
   time_t begin, end;
   time(&begin);
 
   TransientSolver R(inp, mesh, mat, basis_f, basis_p);
 
   R.Solve(ic);
-
-  ProfilerStop();
 
   time(&end);
 
@@ -596,13 +592,11 @@ int test_TWIGL_DEIM(int argc, char *argv[])
 
   ic->scale(1.0/F);
 
-  ProfilerStart("test_TWIGL_deim.prof");
   time_t begin, end;
   time(&begin);
   TransientSolver R(inp, mesh, mat, basis_f, basis_p);
   R.set_DEIM(basis_deim);
   R.Solve(ic);
-  ProfilerStop();
   time(&end);
   SP_matrix flux;
   flux = R.flux();

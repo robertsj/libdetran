@@ -37,6 +37,11 @@ KineticMatrices::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP
 {
   num_cells = mesh->number_cells();
   num_groups = mat->number_groups();
+
+
+  if (d_input->check("ts_step_size"))
+    d_dt = d_input->template get<double>("ts_step_size");
+  Assert(d_dt > 0.0);
   // need to assert the number of rows in the basis is related to the number of cells
 }
 
@@ -61,7 +66,7 @@ SP_matrix KineticMatrices::precursors_decay()
          double l =  d_mat->lambda(i);
          for (int j=0; j< num_cells ; j++)
          {
-           value += -l*(*d_basis_p)((i*num_cells)+j, r)*(*d_basis_p)((i*num_cells+j), c);
+           value += -(1+d_dt*l)*(*d_basis_p)((i*num_cells)+j, r)*(*d_basis_p)((i*num_cells+j), c);
          }
 
          P->insert(r, c, value);
@@ -74,7 +79,6 @@ SP_matrix KineticMatrices::precursors_decay()
 //----------------------------------------------------------------------------//
 SP_matrix KineticMatrices::delayed_production()
 {
-  // The reduced
   SP_matrix D;
   D = new callow::MatrixDense(d_rf, d_rp);
   for (int r=0; r<d_rf; r++)
@@ -86,7 +90,8 @@ SP_matrix KineticMatrices::delayed_production()
       {
         for (int i=0; i<d_number_precursor_groups; i++)
         {
-          value += (*d_basis_f)(n, r)*d_mat->lambda(i)*(*d_basis_p)((i*num_cells+n), c);
+          double l =  d_mat->lambda(i);
+          value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*(*d_basis_p)((i*num_cells+n), c);
           D->insert(r, c, value);
        }
      }

@@ -138,6 +138,24 @@ void TransientSolver::ProjectInitial()
   // project initial precursors
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
+  // compute the RHS of the diffusion equation after precursors substituation
+
+  Vector b(d_rf, 0.0);
+  Vector x(d_rc, 0.0);
+  for (int i=0; i<d_rc; i++) x[i] = (*d_P0_r)[i];
+
+  d_delayed_production->multiply(x, b);
+
+  // old = new , solve for a new step
+
+  int rr = d_rf/d_number_groups;
+  for (int g=0; g<d_number_groups; g++)
+  {
+	for (int i=0; i<rr; i++)
+	  (*d_sol0_r)[i+g*d_number_groups] =
+			(*d_phi0_r)[i+g*d_number_groups]/(d_material->velocity(g)*d_dt) + b[i+g*d_number_groups];
+  }
+
   // stack the flux and precursors in one vector
   for (int i =0; i<d_rf; i++)
   {
@@ -174,8 +192,8 @@ void TransientSolver::Construct_Operator(double t, double dt)
   d_G = G;
   //d_G = new DiffusionGainOperator(d_inp, d_material, d_mesh, false);
 
- callow::Matrix::SP_matrix d_L_prime;
- callow::Matrix::SP_matrix d_G_prime;
+  callow::Matrix::SP_matrix d_L_prime;
+  callow::Matrix::SP_matrix d_G_prime;
 
   int m = d_number_groups*d_num_cells;
 
@@ -210,15 +228,17 @@ void TransientSolver::Construct_Operator(double t, double dt)
       for (int p = rows_L[r]; p < rows_L[r + 1]; p++)
       {
 	    int c = cols_L[p];
-        double value = -v_L[p]*d_material->velocity(g);
-        //d_L->insert(r, c, value, 0);
+        //double value = -v_L[p]*d_material->velocity(g);
+	    double value = -v_L[p];
         d_L_prime->insert(r, c, value);
       }
 
       for (int p = rows_G[r]; p < rows_G[r + 1]; p++)
       {
         int c = cols_G[p];
-        double value = v_G[p]*(1 - d_material->beta_total(m))*d_material->velocity(g);
+        //double value = v_G[p]*(1 - d_material->beta_total(m))*d_material->velocity(g);
+        double value = v_G[p];
+
         //d_G->insert(r, c, value, 0);
         d_G_prime->insert(r, c, value);
       }
@@ -247,10 +267,10 @@ void TransientSolver::Construct_Operator(double t, double dt)
         (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) + (*d_Gr)(i + g*r, j));
       }
       // fill the upper right
-      for (int k =0; k<d_rc; k++)
-      {
-        (*d_A)(i + g*r, k+d_rf) = (*d_delayed_production)(i+g*r, k)*d_material->velocity(g);
-      }
+//      for (int k =0; k<d_rc; k++)
+//      {
+//        (*d_A)(i + g*r, k+d_rf) = (*d_delayed_production)(i+g*r, k)*d_material->velocity(g);
+//      }
     }
   }
    // fill the lower half
@@ -300,7 +320,7 @@ void TransientSolver::Refersh_Operator()
       {
         for (int j=0; j<d_rf; j++)
         {
-          (*d_A)(i + g*r, j) = (-(*d_Lr)(i + g*r, j)*d_material->velocity(g) + (*d_Gr)(i + g*r, j));
+          (*d_A)(i + g*r, j) = (-(*d_Lr)(i + g*r, j) + (*d_Gr)(i + g*r, j));
         }
       }
     }
@@ -310,22 +330,23 @@ void TransientSolver::Refersh_Operator()
 //------------------------------------------------------------------------------------//
 void TransientSolver::step(int step_no, double t)
 {
-  d_material->update(t, d_dt, 1, false);
+  d_material->update(t, d_dt, 1, true);
 
   if (d_material->update_material)
 
   Refersh_Operator();
 
-  for (int i=0; i<d_n; i++)
-  {
-    for (int j=0; j<d_n; j++)
-	{
-	  (*d_A_)(i, j) = -(*d_A)(i, j)*d_dt;
-	  if (i == j) (*d_A_)(i, j) += 1;
-	}
-  }
+//  for (int i=0; i<d_n; i++)
+//  {
+//    for (int j=0; j<d_n; j++)
+//	{
+//	  (*d_A_)(i, j) = -(*d_A)(i, j)*d_dt;
+//	  if (i == j) (*d_A_)(i, j) += 1;
+//	}
+//  }
 
-  d_solver->set_operators(d_A_, db);
+  d_solver->set_operators(d_A, db);
+  d_A->print_matlab("d_A.txt");
 
   // store previous iteration
   for (int i=0; i<d_rf; i++)
@@ -334,7 +355,6 @@ void TransientSolver::step(int step_no, double t)
   }
 
   d_solver->solve(*d_sol0_r, *d_sol_r);
-
 
   if (d_multiphysics)
   {
@@ -355,7 +375,6 @@ void TransientSolver::Solve(SP_state initial_state)
   initialize_precursors();
 
   ProjectInitial();
-
 
   if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
 
@@ -386,10 +405,26 @@ void TransientSolver::Solve(SP_state initial_state)
       if (converged) break;
     }    // end iterations
 
-    // old = new , solve for a new step
-    for (int i=0; i<n; i++)
+    //
+    Vector b(d_rf, 0.0);
+
+    Vector x(d_rc, 0.0);
+    for (int i=0; i<d_rc; i++) x[i] = (*d_sol_r)[i+d_rf];
+
+    d_delayed_production->multiply(x, b);
+
+    int rg = d_rf/d_number_groups;
+    for (int g=0; g<d_number_groups; g++)
     {
-      (*d_sol0_r)[i] = (*d_sol_r)[i];
+      for (int i=0; i<rg; i++)
+        (*d_sol0_r)[i+g*d_number_groups] =
+        		(*d_sol_r)[i+g*d_number_groups]/(d_material->velocity(g)*d_dt) + b[i+g*d_number_groups];
+    }
+
+    // old = new , solve for a new step
+    for (int i=0; i<d_rc; i++)
+    {
+      (*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
     }
 
     // reconstruct the full solution
@@ -453,7 +488,6 @@ void TransientSolver::ComputeResidual(int step)
   callow::Vector RL(m, 0.0);
   callow::Vector RF(m, 0.0);
 
-  std::cout << step << "\n";
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
   d_L->multiply(*d_phi, RL);
