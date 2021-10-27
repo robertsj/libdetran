@@ -154,12 +154,6 @@ void TransientSolver::ProjectInitial()
 			(*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
   }
 
-  // stack the flux and precursors in one vector
-//  for (int i =0; i<d_rf; i++)
-//  {
-//    (*d_sol0_r)[i] = (*d_phi0_r)[i];
-//  }
-
   for (int i =0; i<d_rc; i++)
   {
     (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
@@ -188,63 +182,13 @@ void TransientSolver::Construct_Operator(double t, double dt)
 
   SP_gainoperator G(new DiffusionGainOperator(d_inp, d_material, d_mesh, false));
   d_G = G;
-  //d_G = new DiffusionGainOperator(d_inp, d_material, d_mesh, false);
 
-//  callow::Matrix::SP_matrix d_L_prime;
-//  callow::Matrix::SP_matrix d_G_prime;
-//
-//  int m = d_number_groups*d_num_cells;
-//
-//  vec_int nnz_L(m, 1 + 2 * d_mesh->dimension() + d_number_groups);
-//  d_L_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_L[0]);
-//
-//  vec_int nnz_G(m, d_number_groups);
-//  d_G_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_G[0]);
-//
-//  int * rows_L = d_L->rows();
-//  int* cols_L = d_L->columns();
-//  double* v_L = d_L->values();
-//
-//  int * rows_G = d_G->rows();
-//  int* cols_G = d_G->columns();
-//  double* v_G = d_G->values();
-//
-   OperatorProjection Projector(1);
-   d_Gr = new callow::MatrixDense(d_rf, d_rf);
-   d_Lr = new callow::MatrixDense(d_rf, d_rf);
+  OperatorProjection Projector(1);
+  d_Gr = new callow::MatrixDense(d_rf, d_rf);
+  d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
 
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
-
-//  for (int g=0; g < d_number_groups; g++)
-//  {
-//    // loop over cells
-//    for (int cell=0; cell < d_num_cells; cell++)
-//    {
-//      int m = mat_map[cell];
-//      int r = d_num_cells*g + cell; //row number
-//      for (int p = rows_L[r]; p < rows_L[r + 1]; p++)
-//      {
-//	    int c = cols_L[p];
-//        //double value = -v_L[p]*d_material->velocity(g);
-//	    double value = -v_L[p];
-//        d_L_prime->insert(r, c, value);
-//      }
-//
-//      for (int p = rows_G[r]; p < rows_G[r + 1]; p++)
-//      {
-//        int c = cols_G[p];
-//        //double value = v_G[p]*(1 - d_material->beta_total(m))*d_material->velocity(g);
-//        double value = v_G[p];
-//
-//        //d_G->insert(r, c, value, 0);
-//        d_G_prime->insert(r, c, value);
-//      }
-//    }
-// }
-//
-//  d_L_prime->assemble();
-//  d_G_prime->assemble();
 
   Projector.SetOperators(G, d_flux_basis);
 
@@ -265,12 +209,6 @@ void TransientSolver::Construct_Operator(double t, double dt)
       {
         (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) - (*d_Gr)(i + g*r, j));
       }
-      // this block matrix is zero now
-      // fill the upper right
-//      for (int k =0; k<d_rc; k++)
-//      {
-//        (*d_A)(i + g*r, k+d_rf) = (*d_delayed_production)(i+g*r, k)*d_material->velocity(g);
-//      }
     }
   }
    // fill the lower half
@@ -336,15 +274,6 @@ void TransientSolver::step(int step_no, double t)
 
   Refersh_Operator();
 
-//  for (int i=0; i<d_n; i++)
-//  {
-//    for (int j=0; j<d_n; j++)
-//	{
-//	  (*d_A_)(i, j) = -(*d_A)(i, j)*d_dt;
-//	  if (i == j) (*d_A_)(i, j) += 1;
-//	}
-//  }
-
   d_solver->set_operators(d_A, db);
   d_A->print_matlab("d_A.txt");
 
@@ -381,10 +310,6 @@ void TransientSolver::Solve(SP_state initial_state)
   double t = 0.0;
 
   int n = d_rf + d_rc;
-
-  //SP_matrix d_A_;
-
-  //d_A_ = new callow::MatrixDense(n, n);
 
   if (deim_flag)
   {
