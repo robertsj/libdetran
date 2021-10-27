@@ -141,26 +141,24 @@ void TransientSolver::ProjectInitial()
   // compute the RHS of the diffusion equation after precursors substituation
 
   Vector b(d_rf, 0.0);
-  Vector x(d_rc, 0.0);
-  for (int i=0; i<d_rc; i++) x[i] = (*d_P0_r)[i];
 
-  d_delayed_production->multiply(x, b);
+  d_delayed_production->multiply(*d_P0_r, b);
 
   // old = new , solve for a new step
 
-  int rr = d_rf/d_number_groups;
+  int rg = d_rf/d_number_groups;
   for (int g=0; g<d_number_groups; g++)
   {
-	for (int i=0; i<rr; i++)
-	  (*d_sol0_r)[i+g*d_number_groups] =
-			(*d_phi0_r)[i+g*d_number_groups]/(d_material->velocity(g)*d_dt) + b[i+g*d_number_groups];
+	for (int i=0; i<rg; i++)
+	  (*d_sol0_r)[i+g*rg] =
+			(*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
   }
 
   // stack the flux and precursors in one vector
-  for (int i =0; i<d_rf; i++)
-  {
-    (*d_sol0_r)[i] = (*d_phi0_r)[i];
-  }
+//  for (int i =0; i<d_rf; i++)
+//  {
+//    (*d_sol0_r)[i] = (*d_phi0_r)[i];
+//  }
 
   for (int i =0; i<d_rc; i++)
   {
@@ -192,67 +190,68 @@ void TransientSolver::Construct_Operator(double t, double dt)
   d_G = G;
   //d_G = new DiffusionGainOperator(d_inp, d_material, d_mesh, false);
 
-  callow::Matrix::SP_matrix d_L_prime;
-  callow::Matrix::SP_matrix d_G_prime;
-
-  int m = d_number_groups*d_num_cells;
-
-  vec_int nnz_L(m, 1 + 2 * d_mesh->dimension() + d_number_groups);
-  d_L_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_L[0]);
-
-  vec_int nnz_G(m, d_number_groups);
-  d_G_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_G[0]);
-
-  int * rows_L = d_L->rows();
-  int* cols_L = d_L->columns();
-  double* v_L = d_L->values();
-
-  int * rows_G = d_G->rows();
-  int* cols_G = d_G->columns();
-  double* v_G = d_G->values();
-
-  OperatorProjection Projector(1);
-  d_Gr = new callow::MatrixDense(d_rf, d_rf);
-  d_Lr = new callow::MatrixDense(d_rf, d_rf);
+//  callow::Matrix::SP_matrix d_L_prime;
+//  callow::Matrix::SP_matrix d_G_prime;
+//
+//  int m = d_number_groups*d_num_cells;
+//
+//  vec_int nnz_L(m, 1 + 2 * d_mesh->dimension() + d_number_groups);
+//  d_L_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_L[0]);
+//
+//  vec_int nnz_G(m, d_number_groups);
+//  d_G_prime = new callow::Matrix(d_number_groups*d_num_cells, d_number_groups*d_num_cells, nnz_G[0]);
+//
+//  int * rows_L = d_L->rows();
+//  int* cols_L = d_L->columns();
+//  double* v_L = d_L->values();
+//
+//  int * rows_G = d_G->rows();
+//  int* cols_G = d_G->columns();
+//  double* v_G = d_G->values();
+//
+   OperatorProjection Projector(1);
+   d_Gr = new callow::MatrixDense(d_rf, d_rf);
+   d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
 
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
-  for (int g=0; g < d_number_groups; g++)
-  {
-    // loop over cells
-    for (int cell=0; cell < d_num_cells; cell++)
-    {
-      int m = mat_map[cell];
-      int r = d_num_cells*g + cell; //row number
-      for (int p = rows_L[r]; p < rows_L[r + 1]; p++)
-      {
-	    int c = cols_L[p];
-        //double value = -v_L[p]*d_material->velocity(g);
-	    double value = -v_L[p];
-        d_L_prime->insert(r, c, value);
-      }
+//  for (int g=0; g < d_number_groups; g++)
+//  {
+//    // loop over cells
+//    for (int cell=0; cell < d_num_cells; cell++)
+//    {
+//      int m = mat_map[cell];
+//      int r = d_num_cells*g + cell; //row number
+//      for (int p = rows_L[r]; p < rows_L[r + 1]; p++)
+//      {
+//	    int c = cols_L[p];
+//        //double value = -v_L[p]*d_material->velocity(g);
+//	    double value = -v_L[p];
+//        d_L_prime->insert(r, c, value);
+//      }
+//
+//      for (int p = rows_G[r]; p < rows_G[r + 1]; p++)
+//      {
+//        int c = cols_G[p];
+//        //double value = v_G[p]*(1 - d_material->beta_total(m))*d_material->velocity(g);
+//        double value = v_G[p];
+//
+//        //d_G->insert(r, c, value, 0);
+//        d_G_prime->insert(r, c, value);
+//      }
+//    }
+// }
+//
+//  d_L_prime->assemble();
+//  d_G_prime->assemble();
 
-      for (int p = rows_G[r]; p < rows_G[r + 1]; p++)
-      {
-        int c = cols_G[p];
-        //double value = v_G[p]*(1 - d_material->beta_total(m))*d_material->velocity(g);
-        double value = v_G[p];
-
-        //d_G->insert(r, c, value, 0);
-        d_G_prime->insert(r, c, value);
-      }
-    }
- }
-
-  d_L_prime->assemble();
-  d_G_prime->assemble();
-
-  Projector.SetOperators(d_G_prime, d_flux_basis);
+  Projector.SetOperators(G, d_flux_basis);
 
   Projector.Project(d_Gr);
 
-  Projector.SetOperators(d_L_prime, d_flux_basis);
+  Projector.SetOperators(d_L, d_flux_basis);
+
   Projector.Project(d_Lr);
 
   // this assumes that a basis set is generated for each flux group, so the velocity
@@ -264,8 +263,9 @@ void TransientSolver::Construct_Operator(double t, double dt)
     { // fill the upper left of A
       for (int j=0; j<d_rf; j++)
       {
-        (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) + (*d_Gr)(i + g*r, j));
+        (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) - (*d_Gr)(i + g*r, j));
       }
+      // this block matrix is zero now
       // fill the upper right
 //      for (int k =0; k<d_rc; k++)
 //      {
@@ -320,7 +320,7 @@ void TransientSolver::Refersh_Operator()
       {
         for (int j=0; j<d_rf; j++)
         {
-          (*d_A)(i + g*r, j) = (-(*d_Lr)(i + g*r, j) + (*d_Gr)(i + g*r, j));
+          (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) - (*d_Gr)(i + g*r, j));
         }
       }
     }
@@ -332,7 +332,7 @@ void TransientSolver::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, true);
 
-  if (d_material->update_material)
+  //if (d_material->update_material)
 
   Refersh_Operator();
 
@@ -366,7 +366,7 @@ void TransientSolver::step(int step_no, double t)
 
 void TransientSolver::Solve(SP_state initial_state)
 {
-  d_material->update(0.0, 0, 1, false);
+  d_material->update(0.0, 0, 1, true);
 
   Construct_Operator(0, d_dt);
 
@@ -382,9 +382,9 @@ void TransientSolver::Solve(SP_state initial_state)
 
   int n = d_rf + d_rc;
 
-  SP_matrix d_A_;
+  //SP_matrix d_A_;
 
-  d_A_ = new callow::MatrixDense(n, n);
+  //d_A_ = new callow::MatrixDense(n, n);
 
   if (deim_flag)
   {
@@ -407,7 +407,6 @@ void TransientSolver::Solve(SP_state initial_state)
 
     //
     Vector b(d_rf, 0.0);
-
     Vector x(d_rc, 0.0);
     for (int i=0; i<d_rc; i++) x[i] = (*d_sol_r)[i+d_rf];
 
@@ -417,14 +416,15 @@ void TransientSolver::Solve(SP_state initial_state)
     for (int g=0; g<d_number_groups; g++)
     {
       for (int i=0; i<rg; i++)
-        (*d_sol0_r)[i+g*d_number_groups] =
-        		(*d_sol_r)[i+g*d_number_groups]/(d_material->velocity(g)*d_dt) + b[i+g*d_number_groups];
+        (*d_sol0_r)[i+g*rg] =
+        		(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
     }
 
     // old = new , solve for a new step
     for (int i=0; i<d_rc; i++)
     {
-      (*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
+      int offset = d_rf;
+      (*d_sol0_r)[i+offset] = (*d_sol_r)[i+offset];
     }
 
     // reconstruct the full solution
