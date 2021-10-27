@@ -484,7 +484,7 @@ void TransientSolver::DEIM_online()
         {
           v += (*d_x_deim)[d]*(*M_L[d])(i+g*r, j);
         }
-        (*d_A)(i + g*r, j) = (-v*d_material->velocity(g) + (*d_Gr)(i + g*r, j));
+        (*d_A)(i + g*r, j) = (v - (*d_Gr)(i + g*r, j));
       }
     }
   }
