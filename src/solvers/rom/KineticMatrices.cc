@@ -63,13 +63,13 @@ SP_matrix KineticMatrices::precursors_decay()
       double value = 0.0;
       for (int i=0; i < d_number_precursor_groups; i++)
       {
-         double l =  d_mat->lambda(i);
-         for (int j=0; j< num_cells ; j++)
-         {
-           value += (1+d_dt*l)*(*d_basis_p)((i*num_cells)+j, r)*(*d_basis_p)((i*num_cells+j), c);
-         }
+        double l =  d_mat->lambda(i);
+        for (int j=0; j< num_cells ; j++)
+        {
+          value += (1+d_dt*l)*(*d_basis_p)((i*num_cells)+j, r)*(*d_basis_p)((i*num_cells+j), c);
+        }
 
-         P->insert(r, c, value);
+        P->insert(r, c, value);
       }
     }
   }
@@ -77,22 +77,27 @@ SP_matrix KineticMatrices::precursors_decay()
 }
 
 //----------------------------------------------------------------------------//
+
 SP_matrix KineticMatrices::delayed_production()
 {
+  int m;
+  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
   SP_matrix D;
   D = new callow::MatrixDense(d_rf, d_rp);
+  int rg = d_rf/d_mat->number_groups();
   for (int r=0; r<d_rf; r++)
   {
-	int g = r/d_mat->number_groups();
+	int g = r/rg;
     for (int c=0; c<d_rp; c++)
     {
       double value = 0;
       for (int n=0; n<num_cells; n++)
       {
+    	m = mat_map[n];
         for (int i=0; i<d_number_precursor_groups; i++)
         {
           double l =  d_mat->lambda(i);
-          value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*(*d_basis_p)((i*num_cells+n), c);
+          value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*d_mat->chi_d(m, i, g)*(*d_basis_p)((i*num_cells+n), c);
           D->insert(r, c, value);
        }
      }
@@ -122,7 +127,7 @@ SP_matrix KineticMatrices::precursors_production()
           {
             m = mat_map[n];
             value = -(*d_basis_p)(p*num_cells + n, r)*d_mat->beta(m, p)*
-            		d_mat->nu_sigma_f(m, g)*d_dt*(*d_basis_f)((n + g*num_cells), c);
+            		 d_mat->nu_sigma_f(m, g)*d_dt*(*d_basis_f)((n + g*num_cells), c);
             F->insert(r, c, value, 1);
           }
         }

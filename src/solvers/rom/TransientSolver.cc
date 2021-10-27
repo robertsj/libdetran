@@ -90,6 +90,7 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
 //------------------------------------------------------------------------------------//
 void TransientSolver::initialize_precursors()
 {
+  d_material->update(0.0, 0, 1, false);
   d_fissionsource = new FissionSource(d_state, d_mesh, d_material);
   d_fissionsource->update();
 
@@ -111,7 +112,7 @@ void TransientSolver::initialize_precursors()
 
 //------------------------------------------------------------------------------------//
 
-/// Project the initial flux and precursors concentraion onto their basis to get
+/// Project the initial flux and precursors concentration onto their basis to get
 void TransientSolver::ProjectInitial()
 {
   for (int g=0; g<d_number_groups; g++)
@@ -138,14 +139,13 @@ void TransientSolver::ProjectInitial()
   // project initial precursors
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
-  // compute the RHS of the diffusion equation after precursors substituation
+  // compute the RHS of the diffusion equation after precursors substitution
 
   Vector b(d_rf, 0.0);
 
   d_delayed_production->multiply(*d_P0_r, b);
 
-  // old = new , solve for a new step
-
+  // fill the RHS vector of Ax=b
   int rg = d_rf/d_number_groups;
   for (int g=0; g<d_number_groups; g++)
   {
@@ -154,7 +154,7 @@ void TransientSolver::ProjectInitial()
 			(*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
   }
 
-  for (int i =0; i<d_rc; i++)
+  for (int i=0; i<d_rc; i++)
   {
     (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
   }
@@ -190,7 +190,7 @@ void TransientSolver::Construct_Operator(double t, double dt)
 
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
-  Projector.SetOperators(G, d_flux_basis);
+  Projector.SetOperators(d_G, d_flux_basis);
 
   Projector.Project(d_Gr);
 
@@ -198,8 +198,6 @@ void TransientSolver::Construct_Operator(double t, double dt)
 
   Projector.Project(d_Lr);
 
-  // this assumes that a basis set is generated for each flux group, so the velocity
-  // is not collapsed.
   int r = d_rf/d_number_groups;
   for (int g=0; g<d_number_groups; g++)
   {
@@ -213,11 +211,12 @@ void TransientSolver::Construct_Operator(double t, double dt)
   }
    // fill the lower half
   for (int i=0; i<d_rc ; i++)
-  {  // lower left
-     for (int j=0; j<d_rf; j++)
-     {
-       (*d_A)(d_rf+i, j) = (*d_precursors_production)(i, j);
-     }
+  {
+    // lower left
+    for (int j=0; j<d_rf; j++)
+    {
+      (*d_A)(d_rf+i, j) = (*d_precursors_production)(i, j);
+    }
     // lower right
     for (int k=0; k<d_rc; k++)
     {
@@ -233,11 +232,11 @@ void TransientSolver::Refersh_Operator()
   // if diffusion
   if (deim_flag)
   {
-     SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+    SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
 
-     d_b_deim = L_DEIM->VectorizedLossOpertator();
+    d_b_deim = L_DEIM->VectorizedLossOpertator();
 
-     DEIM_online();
+    DEIM_online();
   }
 
   else
@@ -248,8 +247,7 @@ void TransientSolver::Refersh_Operator()
     OperatorProjection Projector(1);
     Projector.SetOperators(d_L, d_flux_basis);
     Projector.Project(d_Lr);
-    // this assumes that a basis set is generated for each flux group, so the velocity
-    // is not collapsed.
+
     int r = d_rf/d_number_groups;
 
     for (int g=0; g<d_number_groups; g++)
@@ -295,13 +293,13 @@ void TransientSolver::step(int step_no, double t)
 
 void TransientSolver::Solve(SP_state initial_state)
 {
-  d_material->update(0.0, 0, 1, true);
-
-  Construct_Operator(0, d_dt);
-
   d_state = initial_state;
 
   initialize_precursors();
+
+  d_material->update(0.0, 0, 1, true);
+
+  Construct_Operator(0, d_dt);
 
   ProjectInitial();
 
