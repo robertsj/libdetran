@@ -177,39 +177,25 @@ void TransientSolver::Construct_Operator(double t, double dt)
   d_precursors_production = K.precursors_production();
 
   // if diffusion
-  SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+  SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
   d_L = L;
 
-  SP_gainoperator G(new DiffusionGainOperator(d_inp, d_material, d_mesh, false));
-  d_G = G;
-
   OperatorProjection Projector(1);
-  d_Gr = new callow::MatrixDense(d_rf, d_rf);
   d_Lr = new callow::MatrixDense(d_rf, d_rf);
-
-
-  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
-
-  Projector.SetOperators(d_G, d_flux_basis);
-
-  Projector.Project(d_Gr);
 
   Projector.SetOperators(d_L, d_flux_basis);
 
   Projector.Project(d_Lr);
 
-  int r = d_rf/d_number_groups;
-  for (int g=0; g<d_number_groups; g++)
-  {
-    for (int i=0; i<r; i++)
-    { // fill the upper left of A
-      for (int j=0; j<d_rf; j++)
-      {
-        (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) - (*d_Gr)(i + g*r, j));
-      }
-    }
+  for (int i=0; i<d_rf; i++)
+  { // fill the upper left of A
+    for (int j=0; j<d_rf; j++)
+    {
+      (*d_A)(i, j) = (*d_Lr)(i, j);
+     }
   }
-   // fill the lower half
+
+  // fill the lower half
   for (int i=0; i<d_rc ; i++)
   {
     // lower left
@@ -241,26 +227,21 @@ void TransientSolver::Refersh_Operator()
 
   else
   {
-	SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+	SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
 	d_L = L;
     d_Lr = new callow::MatrixDense(d_rf, d_rf);
     OperatorProjection Projector(1);
     Projector.SetOperators(d_L, d_flux_basis);
     Projector.Project(d_Lr);
 
-    int r = d_rf/d_number_groups;
-
-    for (int g=0; g<d_number_groups; g++)
+    for (int i=0; i<d_rf; i++)
     {
-      for (int i=0; i<r; i++)
-      {
-        for (int j=0; j<d_rf; j++)
+      for (int j=0; j<d_rf; j++)
         {
-          (*d_A)(i + g*r, j) = ((*d_Lr)(i + g*r, j) - (*d_Gr)(i + g*r, j));
+          (*d_A)(i , j) = (*d_Lr)(i , j);
         }
       }
     }
-   }
 }
 
 //------------------------------------------------------------------------------------//
@@ -273,7 +254,6 @@ void TransientSolver::step(int step_no, double t)
   Refersh_Operator();
 
   d_solver->set_operators(d_A, db);
-  d_A->print_matlab("d_A.txt");
 
   // store previous iteration
   for (int i=0; i<d_rf; i++)
@@ -306,8 +286,6 @@ void TransientSolver::Solve(SP_state initial_state)
   if (d_multiphysics) *d_vec_multiphysics[0] = *d_multiphysics;
 
   double t = 0.0;
-
-  int n = d_rf + d_rc;
 
   if (deim_flag)
   {
