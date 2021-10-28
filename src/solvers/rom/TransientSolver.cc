@@ -297,7 +297,7 @@ void TransientSolver::Solve(SP_state initial_state)
 
   initialize_precursors();
 
-  d_material->update(0.0, 0, 1, true);
+  d_material->update(0.0, d_dt, 1, true);
 
   Construct_Operator(0, d_dt);
 
