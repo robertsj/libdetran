@@ -258,7 +258,6 @@ void LRA::update_P_and_T(double t, double dt)
 //---------------------------------------------------------------------------//
 void LRA::update_P_and_T(SP_vector phi, double t, double dt, vec_matrix TF)
 {
-  std::cout << "update p and T  \n";
   // Compute power and temperature.  Note, we "unscale" by keff.
   vec_dbl &T = d_physics->variable(0);
 

@@ -53,7 +53,6 @@ public:
   typedef DiffusionGainOperator::SP_gainoperator    SP_gainoperator;
   typedef DiffusionLossOperatorDEIM::SP_lossoperatorDEIM    SP_lossoperatorDEIM;
   typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
-
   typedef LinearSolverCreator::SP_solver            SP_solver;
   typedef callow::Matrix::SP_matrix                 SP_matrix_Base;
   typedef std::vector<SP_matrix>                    vec_matrix;
@@ -210,7 +209,7 @@ private:
   /// Project the initial flux and precursors on space of the reduced basis
   void ProjectInitial();
   /// Construct matrix
-  void Construct_Operator(double t, double dt);
+  void Construct_Operator();
   /// Update the operator 
   void Refersh_Operator();
   /// Reconstruct the full order solution

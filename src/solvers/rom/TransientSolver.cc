@@ -9,7 +9,6 @@
 
 #include "TransientSolver.hh"
 
-  typedef callow::Vector::SP_vector                 SP_vector;
 
 TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material material,
 		                         SP_matrix flux_basis, SP_matrix precursors_basis)
@@ -47,7 +46,6 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
   d_P0_r = new callow::Vector (d_rc, 0.0);
 
   d_A = new callow::MatrixDense(d_rf + d_rc, d_rf+d_rc);
-  d_A_ = new callow::MatrixDense(d_rf + d_rc, d_rf+d_rc);
 
   // long vector of flux and precursors
   d_sols = new callow::MatrixDense(d_rf + d_rc, d_number_steps+1);
@@ -125,22 +123,13 @@ void TransientSolver::ProjectInitial()
     }
   }
 
-  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
-  int m;
-  for (int cell=0; cell<d_num_cells; cell++)
-  {
-	 m = mat_map[cell];
-    (*d_power)[0] += d_state->phi(0)[cell]*d_material->sigma_f(m, 0) +
-    	             d_state->phi(1)[cell]*d_material->sigma_f(m, 1) ;
-  }
-
+  // project initial flux
   d_flux_basis->multiply_transpose(*d_phi, *d_phi0_r);
 
   // project initial precursors
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
   // compute the RHS of the diffusion equation after precursors substitution
-
   Vector b(d_rf, 0.0);
 
   d_delayed_production->multiply(*d_P0_r, b);
@@ -158,11 +147,21 @@ void TransientSolver::ProjectInitial()
   {
     (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
   }
+
+  // compute and store the initial power
+  const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
+  int m;
+  for (int cell=0; cell<d_num_cells; cell++)
+  {
+    m = mat_map[cell];
+    (*d_power)[0] += d_state->phi(0)[cell]*d_material->sigma_f(m, 0) +
+      	             d_state->phi(1)[cell]*d_material->sigma_f(m, 1) ;
+  }
 }
 
 //------------------------------------------------------------------------------------//
 
-void TransientSolver::Construct_Operator(double t, double dt)
+void TransientSolver::Construct_Operator()
 {
   // get the matrices
   KineticMatrices K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
@@ -181,9 +180,10 @@ void TransientSolver::Construct_Operator(double t, double dt)
   d_L = L;
 
   OperatorProjection Projector(1);
-  d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
   Projector.SetOperators(d_L, d_flux_basis);
+
+  d_Lr = new callow::MatrixDense(d_rf, d_rf);
 
   Projector.Project(d_Lr);
 
@@ -195,7 +195,7 @@ void TransientSolver::Construct_Operator(double t, double dt)
      }
   }
 
-  // fill the lower half
+  // fill the lower half of A
   for (int i=0; i<d_rc ; i++)
   {
     // lower left
@@ -218,7 +218,7 @@ void TransientSolver::Refersh_Operator()
   // if diffusion
   if (deim_flag)
   {
-    SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, false, 0.0, false, 1.0, false));
+    SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
 
     d_b_deim = L_DEIM->VectorizedLossOpertator();
 
@@ -237,11 +237,11 @@ void TransientSolver::Refersh_Operator()
     for (int i=0; i<d_rf; i++)
     {
       for (int j=0; j<d_rf; j++)
-        {
-          (*d_A)(i , j) = (*d_Lr)(i , j);
-        }
+      {
+        (*d_A)(i , j) = (*d_Lr)(i , j);
       }
     }
+  }
 }
 
 //------------------------------------------------------------------------------------//
@@ -279,7 +279,7 @@ void TransientSolver::Solve(SP_state initial_state)
 
   d_material->update(0.0, d_dt, 1, true);
 
-  Construct_Operator(0, d_dt);
+  Construct_Operator();
 
   ProjectInitial();
 
@@ -306,10 +306,14 @@ void TransientSolver::Solve(SP_state initial_state)
       if (converged) break;
     }    // end iterations
 
-    //
+    // update the RHS
     Vector b(d_rf, 0.0);
     Vector x(d_rc, 0.0);
-    for (int i=0; i<d_rc; i++) x[i] = (*d_sol_r)[i+d_rf];
+    for (int i=0; i<d_rc; i++)
+    {
+      x[i] = (*d_sol_r)[i+d_rf];
+      (*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
+    }
 
     d_delayed_production->multiply(x, b);
 
@@ -321,12 +325,6 @@ void TransientSolver::Solve(SP_state initial_state)
         		(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
     }
 
-    // old = new , solve for a new step
-    for (int i=0; i<d_rc; i++)
-    {
-      int offset = d_rf;
-      (*d_sol0_r)[i+offset] = (*d_sol_r)[i+offset];
-    }
 
     // reconstruct the full solution
     reconstruct(step_no);
@@ -362,6 +360,7 @@ void TransientSolver::reconstruct(int step)
   }
 
   d_precursors_basis->multiply(v2, *d_P);
+
   double *phi = &(*d_phi)[0];
   double *C_ = &(*d_P)[0];
 
@@ -373,11 +372,11 @@ void TransientSolver::reconstruct(int step)
 
   for (int cell=0; cell<d_mesh->number_cells(); cell++)
   {
-     m = mat_map[cell];
+    m = mat_map[cell];
 
-     (*d_spatial_power)(cell, step+1) = phi[cell]*d_material->sigma_f(m, 0) +
+    (*d_spatial_power)(cell, step+1) = phi[cell]*d_material->sigma_f(m, 0) +
                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
-     (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
+    (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
   }
 }
 //------------------------------------------------------------------------------//
@@ -447,23 +446,21 @@ void TransientSolver::DEIM_online()
 {
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
 
-  int r = d_rf/d_number_groups;
   double v;
-  for (int g=0; g<d_number_groups; g++)
-  {
-    for (int i=0; i<r; i++)
+
+    for (int i=0; i<d_rf; i++)
     {
       for (int j=0; j<d_rf; j++)
       {
         v = 0.0;
         for (int d=0; d<r_deim; d++)
         {
-          v += (*d_x_deim)[d]*(*M_L[d])(i+g*r, j);
+          v += (*d_x_deim)[d]*(*M_L[d])(i, j);
         }
-        (*d_A)(i + g*r, j) = (v - (*d_Gr)(i + g*r, j));
+        (*d_A)(i, j) = v;
       }
     }
-  }
+
 }
 //----------------------------------------------------------------------------//
 
@@ -527,11 +524,8 @@ update_multiphysics(const double t, const double dt, const size_t order,  vec_ma
 {
   // Update the right hand side.  The result is placed into
   // the working vector d_multiphysics
-   std::cout << " P before = " << d_multiphysics->variable(0)[0]  << std::endl;
-   // for now, I will pass the fluxes but later it has to be only the coefficients.
+  // for now, I will pass the fluxes but later it has to be only the coefficients.
   d_update_multiphysics_rhs(d_multiphysics_data, d_sol_r, t, dt, Temp_State_basis);
-  std::cout << " P after = " << d_multiphysics->variable(0)[0] << std::endl;
-
   // Loop through and compute
   //  y(n+1) = (1/a0) * ( dt*rhs + sum of bdf terms )
   for (size_t i = 0; i < d_multiphysics->number_variables(); ++i)
@@ -546,9 +540,6 @@ update_multiphysics(const double t, const double dt, const size_t order,  vec_ma
         v += bdf_coefs[order-1][k] * d_vec_multiphysics[k-1]->variable(i)[j];
       P[j] = v / bdf_coefs[order-1][0];
     } // end element loop
-
-
-    std::cout << "Pnew[0]=" << P[0]  << std::endl;
 
   } // end variable loop
 
