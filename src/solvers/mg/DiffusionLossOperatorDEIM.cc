@@ -307,54 +307,60 @@ void DiffusionLossOperatorDEIM::build()
      // row loop
   } // group loop
 
-//  if (d_include_fission && d_sf_flag == 0)
-//  {
-//    // Loop over all groups
-//    for (groups_iter g_it = d_groups.begin(); g_it != d_groups.end(); ++g_it)
-//    {
-//      // Actual group and index within the active group
-//      int g  = *g_it;
-//      int gg = d_adjoint ? g : g - d_group_cutoff;
-//
-//      // Loop over all cells.
+  if (d_include_fission && d_sf_flag == 0)
+  {
+    // Loop over all groups
+    //for (groups_iter g_it = d_groups.begin(); g_it != d_groups.end(); ++g_it)
+	 for (int r=0; r<deim_rows.size(); r++)
+    {
+      // Actual group and index within the active group
+     // int g  = *g_it;
+      //int gg = d_adjoint ? g : g - d_group_cutoff;
+
+      /// added by rabab
+      int row = deim_rows[r];
+      int g = row/d_group_size;
+      int cell = row - g*d_group_size;
+      int gg = d_adjoint ? g : g - d_group_cutoff;
+      // Loop over all cells.
 //      for (int cell = 0; cell < d_group_size; cell++)
 //      {
 //        // Compute row index.
 //        int row = cell + gg * d_group_size;
-//
-//        // Define the data for this cell.
-//        int m = mat_map[cell];
-//
-//        // Loop through source group.
-//        groups_iter gp_it = d_groups.begin();
-//        for (d_groups.begin(); gp_it != d_groups.end(); ++gp_it)
-//        {
-//          int gp  = *gp_it;
-//          int gpi = d_adjoint ? gp : gp - d_group_cutoff;
-//          // Compute column index.
-//          int col = cell + gpi * d_group_size;
-//          if (db) cout << "      col = " << col << endl;
-//          // Fold the fission density with the spectrum.  Note that
-//          // we scale by keff and take the negative, since it's on the
-//          // left hand side.
-//          double v = 0.0;
-//          if (d_adjoint)
-//          {
-//            v = -d_material->nu_sigma_f(m, g) * d_material->chi(m, gp) / d_keff;
-//          }
-//          else
-//          {
-//            v = -d_material->nu_sigma_f(m, gp) * d_material->chi(m, g) / d_keff;
-//          }
-//          // Set the value. Note, we now have to add the value, since
-//          // in general fission contributes to nonzero cells.
-//          //bool flag = insert(row, col, v, ADD);
-//         // Assert(flag);
-//          if (col == deim_cols[r]) d_value[r] += val;
-//        }
-//      } // row loop
-//    } // group loop
-//  } // end fission block
+
+        // Define the data for this cell.
+        int m = mat_map[cell];
+
+        // Loop through source group.
+        groups_iter gp_it = d_groups.begin();
+        for (d_groups.begin(); gp_it != d_groups.end(); ++gp_it)
+        {
+          int gp  = *gp_it;
+          int gpi = d_adjoint ? gp : gp - d_group_cutoff;
+          // Compute column index.
+          int col = cell + gpi * d_group_size;
+          if (db) cout << "      col = " << col << endl;
+          // Fold the fission density with the spectrum.  Note that
+          // we scale by keff and take the negative, since it's on the
+          // left hand side.
+          double v = 0.0;
+          if (d_adjoint)
+          {
+            v = -d_material->nu_sigma_f(m, g) * d_material->chi(m, gp) / d_keff;
+          }
+          else
+          {
+            v = -d_material->nu_sigma_f(m, gp) * d_material->chi(m, g) / d_keff;
+          }
+          // Set the value. Note, we now have to add the value, since
+          // in general fission contributes to nonzero cells.
+          //bool flag = insert(row, col, v, ADD);
+         // Assert(flag);
+          if (col == deim_cols[r]) (*d_vectorized)[r] += v;
+        }
+      } // row loop
+    } // group loop
+   // end fission block
 
   // Assemble.
   //assemble();

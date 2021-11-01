@@ -15,7 +15,10 @@
 #include "solvers/EigenvalueManager.hh"
 #include "solvers/mg/DiffusionLossOperator.hh"
 #include "solvers/mg/DiffusionLossOperatorDEIM.hh"
-#include "solvers/mg/DiffusionGainOperator.hh"
+#include "solvers/eigen/EnergyDependentEigenLHS.hh"
+#include "solvers/eigen/EnergyIndependentEigenOperator.hh"
+#include "solvers/mg/MGTransportOperator.hh"
+#include "solvers/mg/MGSolverGMRES.hh"
 #include "kinetics/TimeDependentMaterial.hh"
 #include "kinetics/KineticsMaterial.hh"
 #include "kinetics/MultiPhysics.hh"
@@ -36,7 +39,7 @@
 using namespace detran;
 using namespace callow;
 
-
+template <class D>
 class TransientSolver
 {
 
@@ -50,18 +53,21 @@ public:
   typedef Precursors::SP_precursors                 SP_precursors;
   typedef FissionSource::SP_fissionsource           SP_fissionsource;
   typedef State::SP_state                           SP_state;
-  typedef DiffusionGainOperator::SP_gainoperator    SP_gainoperator;
   typedef DiffusionLossOperatorDEIM::SP_lossoperatorDEIM    SP_lossoperatorDEIM;
+  typedef EnergyDependentEigenLHS<D>                LHS_Operator_T;
+  typedef MGTransportOperator<D>                    RHS_Operator_T;
+  typedef EnergyIndependentEigenOperator<D>             Operator_T;
   typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
   typedef LinearSolverCreator::SP_solver            SP_solver;
-  typedef callow::Matrix::SP_matrix                 SP_matrix_Base;
+  typedef callow::MatrixBase::SP_matrix                 SP_matrix_Base;
   typedef std::vector<SP_matrix>                    vec_matrix;
   typedef detran_utilities::SP<MultiPhysics>        SP_multiphysics;
   typedef std::vector<callow::Vector>               vec_flux;
-
   typedef void (*multiphysics_pointer)
                 (void*, SP_vector , double, double, vec_matrix);
   typedef std::vector<SP_multiphysics>              vec_multiphysics;
+  typedef typename Eigensolver<D>::Fixed_T          Fixed_T;
+  typedef typename Fixed_T::SP_manager              SP_mg_solver;
 
 
   TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis);
@@ -204,6 +210,8 @@ private:
   double d_tolerance;
   /// Maximum nonlinear iterations
   size_t d_maximum_iterations;
+
+  std::string d_equation;
   /// Compute the initial precursors concentration
   void initialize_precursors();
   /// Project the initial flux and precursors on space of the reduced basis

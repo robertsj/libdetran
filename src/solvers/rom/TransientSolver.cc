@@ -9,8 +9,8 @@
 
 #include "TransientSolver.hh"
 
-
-TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material material,
+template <class D>
+TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material material,
 		                         SP_matrix flux_basis, SP_matrix precursors_basis)
 :d_mesh(mesh),
  d_material(material),
@@ -71,6 +71,11 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
   if (d_inp->check("ts_tolerance"))
       d_tolerance = d_inp->template get<double>("ts_tolerance");
 
+  d_equation = "diffusion";
+  if (d_inp->check("equation"))
+      d_equation = d_inp->template get<std::string>("equation");
+
+
   // matrix of precursors concentraion at all time steps
   d_precursors = new callow::MatrixDense(d_num_cells*d_precursors_group, d_number_steps+1);
   // matrix of the flux at all time steps
@@ -86,7 +91,9 @@ TransientSolver::TransientSolver(SP_input inp, SP_mesh mesh, SP_material materia
 }
 
 //------------------------------------------------------------------------------------//
-void TransientSolver::initialize_precursors()
+
+template <class D>
+void TransientSolver<D>::initialize_precursors()
 {
   d_material->update(0.0, 0, 1, false);
   d_fissionsource = new FissionSource(d_state, d_mesh, d_material);
@@ -111,7 +118,8 @@ void TransientSolver::initialize_precursors()
 //------------------------------------------------------------------------------------//
 
 /// Project the initial flux and precursors concentration onto their basis to get
-void TransientSolver::ProjectInitial()
+template <class D>
+void TransientSolver<D>::ProjectInitial()
 {
   for (int g=0; g<d_number_groups; g++)
   {
@@ -161,7 +169,8 @@ void TransientSolver::ProjectInitial()
 
 //------------------------------------------------------------------------------------//
 
-void TransientSolver::Construct_Operator()
+template <class D>
+void TransientSolver<D>::Construct_Operator()
 {
   // get the matrices
   KineticMatrices K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
@@ -176,9 +185,34 @@ void TransientSolver::Construct_Operator()
   d_precursors_production = K.precursors_production();
 
   // if diffusion
-  SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
-  d_L = L;
+  if (d_equation == "diffusion")
+  {
+    SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
+    d_L = L;
+  }
 
+  else if (d_equation == "dd")
+  {
+    d_inp->put<std::string>("outer_solver", "GMRES");
+	d_inp->put<int>("outer_krylov_group_cutoff", 0);
+	d_inp->put<std::string>("eigen_solver", "GD");
+	SP_mg_solver mg_solver;
+	mg_solver = new FixedSourceManager<D>(d_inp, d_material, d_mesh, true, true);
+	mg_solver->setup();
+	mg_solver->set_solver();
+
+    typename RHS_Operator_T::SP_operator L;
+	MGSolverGMRES<D>* mgs =
+	dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
+	Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
+
+	// Transport operator
+	L = mgs->get_operator();
+	L->sweeper()->set_update_boundary(false);
+	d_L = L;
+  }
+
+  // project neutron transport operator
   OperatorProjection Projector(1);
 
   Projector.SetOperators(d_L, d_flux_basis);
@@ -213,39 +247,71 @@ void TransientSolver::Construct_Operator()
 
 //---------------------------------------------------------------------//
 
-void TransientSolver::Refersh_Operator()
+template <class D>
+void TransientSolver<D>::Refersh_Operator()
 {
   // if diffusion
-  if (deim_flag)
+  if (d_equation == "diffusion")
   {
-    SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
+    if (deim_flag)
+    {
+      SP_lossoperatorDEIM L_DEIM(new DiffusionLossOperatorDEIM(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
 
-    d_b_deim = L_DEIM->VectorizedLossOpertator();
+      d_b_deim = L_DEIM->VectorizedLossOpertator();
 
-    DEIM_online();
+      DEIM_online();
+    }
+
+    else
+    {
+	  SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
+	  d_L = L;
+    }
   }
 
-  else
+  else if (d_equation == "dd")
   {
-	SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
-	d_L = L;
-    d_Lr = new callow::MatrixDense(d_rf, d_rf);
-    OperatorProjection Projector(1);
-    Projector.SetOperators(d_L, d_flux_basis);
-    Projector.Project(d_Lr);
+    d_inp->put<std::string>("outer_solver", "GMRES");
+	d_inp->put<int>("outer_krylov_group_cutoff", 0);
+	d_inp->put<std::string>("eigen_solver", "GD");
+	SP_mg_solver mg_solver;
+	mg_solver = new FixedSourceManager<D>(d_inp, d_material, d_mesh, true, true);
+	mg_solver->setup();
+	mg_solver->set_solver();
 
-    for (int i=0; i<d_rf; i++)
-    {
-      for (int j=0; j<d_rf; j++)
-      {
-        (*d_A)(i , j) = (*d_Lr)(i , j);
-      }
-    }
+	typename RHS_Operator_T::SP_operator L;
+	MGSolverGMRES<D>* mgs =
+	dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
+	Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
+
+	// Transport operator
+	L = mgs->get_operator();
+	L->sweeper()->set_update_boundary(false);
+	d_L = L;
+  }
+
+  // project if not using deim
+  if (!deim_flag)
+  {
+    d_Lr = new callow::MatrixDense(d_rf, d_rf);
+	OperatorProjection Projector(1);
+	Projector.SetOperators(d_L, d_flux_basis);
+	Projector.Project(d_Lr);
+
+	for (int i=0; i<d_rf; i++)
+	{
+	  for (int j=0; j<d_rf; j++)
+	  {
+	    (*d_A)(i , j) = (*d_Lr)(i , j);
+	  }
+	}
   }
 }
 
 //------------------------------------------------------------------------------------//
-void TransientSolver::step(int step_no, double t)
+
+template <class D>
+void TransientSolver<D>::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, true);
 
@@ -271,7 +337,8 @@ void TransientSolver::step(int step_no, double t)
 
 //------------------------------------------------------------------------------------//
 
-void TransientSolver::Solve(SP_state initial_state)
+template <class D>
+void TransientSolver<D>::Solve(SP_state initial_state)
 {
   d_state = initial_state;
 
@@ -342,7 +409,8 @@ void TransientSolver::Solve(SP_state initial_state)
 
 //------------------------------------------------------------------------------------//
 
-void TransientSolver::reconstruct(int step)
+template <class D>
+void TransientSolver<D>::reconstruct(int step)
 {
   callow::Vector v1(d_rf, 0.0);
   callow::Vector v2(d_rc, 0.0);
@@ -381,7 +449,8 @@ void TransientSolver::reconstruct(int step)
 }
 //------------------------------------------------------------------------------//
 
-void TransientSolver::ComputeResidual(int step)
+template <class D>
+void TransientSolver<D>::ComputeResidual(int step)
 {
   int m = d_num_cells* d_number_groups;
   callow::Vector Residual(m, 0.0);
@@ -415,7 +484,8 @@ void TransientSolver::ComputeResidual(int step)
 }
 //------------------------------------------------------------------------------//
 
-void TransientSolver::DEIM_offline()
+template <class D>
+void TransientSolver<D>::DEIM_offline()
 {
   offline_stage O(d_L, d_flux_basis, d_deim_basis, r_deim);
 
@@ -442,7 +512,8 @@ void TransientSolver::DEIM_offline()
 
 //----------------------------------------------------------------------------//
 
-void TransientSolver::DEIM_online()
+template <class D>
+void TransientSolver<D>::DEIM_online()
 {
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
 
@@ -462,9 +533,11 @@ void TransientSolver::DEIM_online()
     }
 
 }
+
 //----------------------------------------------------------------------------//
 
-void TransientSolver::
+template <class D>
+void TransientSolver<D>::
 set_multiphysics(SP_multiphysics ic,
                  multiphysics_pointer update_multiphysics_rhs,
 				 SP_matrix U_multiphysics,
@@ -518,8 +591,8 @@ set_multiphysics(SP_multiphysics ic,
   multiphysics_basis = U_multiphysics;
  }
 //----------------------------------------------------------------------------//
-
-void TransientSolver::
+template <class D>
+void TransientSolver<D>::
 update_multiphysics(const double t, const double dt, const size_t order,  vec_matrix Temp_State_basis)
 {
   // Update the right hand side.  The result is placed into
@@ -546,8 +619,8 @@ update_multiphysics(const double t, const double dt, const size_t order,  vec_ma
 }
 
 //---------------------------------------------------------------------------//
-
-void TransientSolver::set_DEIM(SP_matrix U_deim)
+template <class D>
+void TransientSolver<D>::set_DEIM(SP_matrix U_deim)
 {
   deim_flag = true;
   d_deim_basis = U_deim;
@@ -555,8 +628,8 @@ void TransientSolver::set_DEIM(SP_matrix U_deim)
 }
 
 //---------------------------------------------------------------------------//
-
-bool TransientSolver::check_convergence()
+template <class D>
+bool TransientSolver<D>::check_convergence()
 {
   double d_residual_norm = 0.0;
 
@@ -576,3 +649,12 @@ bool TransientSolver::check_convergence()
   return false;
 
 }
+
+//----------------------------------------------------------------------------//
+// EXPLICIT INSTANTIATIONS
+//----------------------------------------------------------------------------//
+
+SOLVERS_INSTANTIATE_EXPORT(TransientSolver<_1D>)
+SOLVERS_INSTANTIATE_EXPORT(TransientSolver<_2D>)
+SOLVERS_INSTANTIATE_EXPORT(TransientSolver<_3D>)
+
