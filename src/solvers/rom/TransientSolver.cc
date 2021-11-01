@@ -184,6 +184,8 @@ void TransientSolver<D>::Construct_Operator()
   d_precursors_production = new callow::MatrixDense(d_rc, d_rf);
   d_precursors_production = K.precursors_production();
 
+  OperatorProjection Projector(1);
+
   // if diffusion
   if (d_equation == "diffusion")
   {
@@ -210,10 +212,27 @@ void TransientSolver<D>::Construct_Operator()
 	L = mgs->get_operator();
 	L->sweeper()->set_update_boundary(false);
 	d_L = L;
+
+	// MGsweep operator
+	MGSweepOperator<D> S(mg_solver->state(),
+			             mg_solver->boundary(),
+						 mg_solver->sweeper(),
+						 mg_solver->sweepsource(),
+	                               0, false);
+
+   // compute USU, USUc
+
+   Projector.SetOperators(S, d_flux_basis);
+
+   Ur_S = new callow::MatrixDense(d_rf, d_rf);
+
+   Projector.Project(Ur_S);
+
+
+
   }
 
   // project neutron transport operator
-  OperatorProjection Projector(1);
 
   Projector.SetOperators(d_L, d_flux_basis);
 
@@ -586,7 +605,7 @@ set_multiphysics(SP_multiphysics ic,
 	}
 
 	Temp_State_basis.push_back(TF);
-   }
+  }
 
   multiphysics_basis = U_multiphysics;
  }

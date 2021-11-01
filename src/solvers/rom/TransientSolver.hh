@@ -18,6 +18,7 @@
 #include "solvers/eigen/EnergyDependentEigenLHS.hh"
 #include "solvers/eigen/EnergyIndependentEigenOperator.hh"
 #include "solvers/mg/MGTransportOperator.hh"
+#include "solvers/mg/MGSweepOperator.hh"
 #include "solvers/mg/MGSolverGMRES.hh"
 #include "kinetics/TimeDependentMaterial.hh"
 #include "kinetics/KineticsMaterial.hh"
@@ -206,6 +207,10 @@ private:
   SP_solver d_solver;
   /// linear solver DEIM
   SP_solver d_solver_deim;
+
+  SP_matrix Ur_S;
+
+  SP_matrix Ur_c;
 
   double d_tolerance;
   /// Maximum nonlinear iterations
