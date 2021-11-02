@@ -42,6 +42,10 @@ KineticMatrices::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP
   if (d_input->check("ts_step_size"))
     d_dt = d_input->template get<double>("ts_step_size");
   Assert(d_dt > 0.0);
+
+  d_equation = "diffusion";
+  if (d_input->check("equation"))
+       d_equation = d_input->template get<std::string>("equation");
   // need to assert the number of rows in the basis is related to the number of cells
 }
 
@@ -84,21 +88,61 @@ SP_matrix KineticMatrices::delayed_production()
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
   SP_matrix D;
   D = new callow::MatrixDense(d_rf, d_rp);
+  callow::MatrixDense D_tmp(d_rf, d_rp);
   int rg = d_rf/d_mat->number_groups();
-  for (int r=0; r<d_rf; r++)
+
+  if (d_equation == "dd")
   {
-	int g = r/rg;
-    for (int c=0; c<d_rp; c++)
+    for (int i=0; i<d_rp; i++)
     {
-      double value = 0;
       for (int n=0; n<num_cells; n++)
+     {
+       callow::Vector v(num_cells*num_groups, 0.0);
+       callow::Vector out(num_cells*num_groups, 0.0);
+       for (int g=0; g<num_groups; g++)
+       {
+         m = mat_map[n];
+         v[n + g*num_cells] = d_mat->lambda(i)*d_mat->chi_d(m, i, g);
+       }
+       d_basis_f->multiply(v, out);
+       callow::Vector out_(d_rf, 0.0);
+       d_basis_f->multiply_transpose(out, out_);
+       D_tmp.insert_col(n+num_cells*i, &out_[0], 0);
+    }
+   }
+
+   //matrix-matrix multiplication
+   for (int i=0; i<d_rf; i++)
+   {
+     for (int k=0; k<d_rp; k++)
+	 {
+       double v = 0.0;
+       for (int j=0; j<num_cells*d_rp; j++)
+       {
+         v += D_tmp(i, j)*(*d_basis_p)(j, k);
+       }
+       D->insert(i, k, v);
+     }
+   }
+ }
+
+  else if (d_equation == "diffusion")
+  {
+    for (int r=0; r<d_rf; r++)
+    {
+	  int g = r/rg;
+      for (int c=0; c<d_rp; c++)
       {
-    	m = mat_map[n];
-        for (int i=0; i<d_number_precursor_groups; i++)
+        double value = 0;
+        for (int n=0; n<num_cells; n++)
         {
-          double l =  d_mat->lambda(i);
-          value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*d_mat->chi_d(m, i, g)*(*d_basis_p)((i*num_cells+n), c);
-          D->insert(r, c, value);
+    	  m = mat_map[n];
+          for (int i=0; i<d_number_precursor_groups; i++)
+          {
+            double l =  d_mat->lambda(i);
+            value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*d_mat->chi_d(m, i, g)*(*d_basis_p)((i*num_cells+n), c);
+            D->insert(r, c, value);
+         }
        }
      }
    }
