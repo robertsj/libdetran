@@ -57,7 +57,6 @@ public:
   typedef DiffusionLossOperatorDEIM::SP_lossoperatorDEIM    SP_lossoperatorDEIM;
   typedef EnergyDependentEigenLHS<D>                LHS_Operator_T;
   typedef MGTransportOperator<D>                    RHS_Operator_T;
-  typedef EnergyIndependentEigenOperator<D>             Operator_T;
   typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
   typedef LinearSolverCreator::SP_solver            SP_solver;
   typedef callow::MatrixBase::SP_matrix                 SP_matrix_Base;
@@ -69,6 +68,8 @@ public:
   typedef std::vector<SP_multiphysics>              vec_multiphysics;
   typedef typename Eigensolver<D>::Fixed_T          Fixed_T;
   typedef typename Fixed_T::SP_manager              SP_mg_solver;
+  typedef MGSweepOperator<D>                        Operator_S;
+  typedef typename Operator_S::SP_operator          SP_operator;
 
 
   TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis);
@@ -217,6 +218,11 @@ private:
   size_t d_maximum_iterations;
 
   std::string d_equation;
+  // MG sweep operator
+  SP_operator d_S;
+
+
+  SP_matrix d_US;
   /// Compute the initial precursors concentration
   void initialize_precursors();
   /// Project the initial flux and precursors on space of the reduced basis

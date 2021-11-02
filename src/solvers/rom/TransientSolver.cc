@@ -269,6 +269,9 @@ void TransientSolver<D>::Construct_Operator()
 template <class D>
 void TransientSolver<D>::Refersh_Operator()
 {
+
+  OperatorProjection Projector(1);
+
   // if diffusion
   if (d_equation == "diffusion")
   {
@@ -307,13 +310,25 @@ void TransientSolver<D>::Refersh_Operator()
 	L = mgs->get_operator();
 	L->sweeper()->set_update_boundary(false);
 	d_L = L;
+
+	typedef MGTransportSolver<D> MGS;
+
+    // MGSweep operator
+	d_S = new Operator_S(mg_solver->state(),
+			             mg_solver->boundary(),
+	                     mgs->sweeper(),
+	                     mgs->sweepsource(),
+	                               0, false);
+
+	d_US = new callow::MatrixDense(d_rf, d_rf);
+	Projector.SetOperators(d_S, d_flux_basis);
+    Projector.Project(d_US);
   }
 
   // project if not using deim
   if (!deim_flag)
   {
     d_Lr = new callow::MatrixDense(d_rf, d_rf);
-	OperatorProjection Projector(1);
 	Projector.SetOperators(d_L, d_flux_basis);
 	Projector.Project(d_Lr);
 

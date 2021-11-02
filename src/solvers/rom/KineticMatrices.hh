@@ -53,4 +53,6 @@ class KineticMatrices
    int d_rf;
 
    double d_dt;
+
+   std::string d_equation;
 };
