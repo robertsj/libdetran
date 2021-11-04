@@ -12,6 +12,10 @@
 #include "callow/matrix/MatrixDense.hh"
 #include "material/Material.hh"
 #include "geometry/Mesh.hh"
+#include "solvers/mg/MGSweepOperator.hh"
+#include "solvers/mg/MGSolverGMRES.hh"
+
+
 
 using namespace detran;
 
@@ -24,6 +28,10 @@ class KineticMatrices
   typedef detran_utilities::InputDB::SP_input            SP_input; 
   typedef detran_geometry::Mesh::SP_mesh                 SP_mesh;
   typedef TimeDependentMaterial::SP_material             SP_material;
+  typedef typename Eigensolver<_1D>::Fixed_T          Fixed_T;
+  typedef typename Fixed_T::SP_manager              SP_mg_solver;
+  typedef MGSweepOperator<_1D>                        Operator_S;
+  typedef typename Operator_S::SP_operator          SP_operator;
 
   KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP_matrix basis_f, SP_matrix basis_p);
   SP_matrix precursors_decay();
@@ -53,6 +61,8 @@ class KineticMatrices
    int d_rf;
 
    double d_dt;
+   // sweep operator
+   SP_operator d_S;
 
    std::string d_equation;
 };

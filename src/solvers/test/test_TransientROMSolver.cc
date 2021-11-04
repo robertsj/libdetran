@@ -111,8 +111,8 @@ int test_TransientSolver_rom(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/1d_transient_flux_basis_r=5";
-  const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/1d_transient_precursors_basis_r=5";
+  const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/1d_transient_flux_basis_r=5";
+  const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/1d_transient_precursors_basis_r=5";
 
   int r = 5;
 
@@ -124,7 +124,7 @@ int test_TransientSolver_rom(int argc, char *argv[])
   basis_p = new callow::MatrixDense(168, r);
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
-  TransientSolver R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
 
   R.Solve(ic);
   time(&end);

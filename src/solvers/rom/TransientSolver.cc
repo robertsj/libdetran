@@ -75,6 +75,13 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
   if (d_inp->check("equation"))
       d_equation = d_inp->template get<std::string>("equation");
 
+  if (d_equation == "dd")
+  {
+    d_inp->put<std::string>("outer_solver", "GMRES");
+	d_inp->put<int>("outer_krylov_group_cutoff", 0);
+    d_inp->put<std::string>("eigen_solver", "GD");
+  }
+
 
   // matrix of precursors concentraion at all time steps
   d_precursors = new callow::MatrixDense(d_num_cells*d_precursors_group, d_number_steps+1);
@@ -131,6 +138,9 @@ void TransientSolver<D>::ProjectInitial()
     }
   }
 
+  d_phi->print_matlab("initial_flux.txt");
+  d_P->print_matlab("initial_precursors");
+
   // project initial flux
   d_flux_basis->multiply_transpose(*d_phi, *d_phi0_r);
 
@@ -138,19 +148,42 @@ void TransientSolver<D>::ProjectInitial()
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
   // compute the RHS of the diffusion equation after precursors substitution
-  Vector b(d_rf, 0.0);
+  Vector b1(d_rf, 0.0);
 
-  d_delayed_production->multiply(*d_P0_r, b);
+  d_delayed_production->multiply(*d_P0_r, b1);
+
+  b1.print_matlab("b1.txt");
 
   // fill the RHS vector of Ax=b
   int rg = d_rf/d_number_groups;
-  for (int g=0; g<d_number_groups; g++)
-  {
-	for (int i=0; i<rg; i++)
-	  (*d_sol0_r)[i+g*rg] =
-			(*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
-  }
 
+  if (d_equation == "dd")
+  {
+    Vector b2(d_rf, 0.0);
+    Vector x2(d_rf, 0.0);
+  	for (int g=0; g<d_number_groups; g++)
+  	{
+  	  for (int i=0; i<rg; i++)
+  	  {
+  	    x2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+      }
+    }
+
+    d_US->multiply(x2, b2);
+
+    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i]*2 + b1[i]*2 ;
+ }
+
+ else
+ {
+   for (int g=0; g<d_number_groups; g++)
+   {
+     for (int i=0; i<rg; i++)
+	  (*d_sol0_r)[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b1[i+g*rg];
+   }
+ }
+
+  // add the projected precursors
   for (int i=0; i<d_rc; i++)
   {
     (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
@@ -184,6 +217,7 @@ void TransientSolver<D>::Construct_Operator()
   d_precursors_production = new callow::MatrixDense(d_rc, d_rf);
   d_precursors_production = K.precursors_production();
 
+
   OperatorProjection Projector(1);
 
   // if diffusion
@@ -195,9 +229,6 @@ void TransientSolver<D>::Construct_Operator()
 
   else if (d_equation == "dd")
   {
-    d_inp->put<std::string>("outer_solver", "GMRES");
-	d_inp->put<int>("outer_krylov_group_cutoff", 0);
-	d_inp->put<std::string>("eigen_solver", "GD");
 	SP_mg_solver mg_solver;
 	mg_solver = new FixedSourceManager<D>(d_inp, d_material, d_mesh, true, true);
 	mg_solver->setup();
@@ -208,27 +239,30 @@ void TransientSolver<D>::Construct_Operator()
 	dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
 	Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
 
+
 	// Transport operator
 	L = mgs->get_operator();
 	L->sweeper()->set_update_boundary(false);
 	d_L = L;
+    L->compute_explicit("mgtransport_operator");
+	typedef MGTransportSolver<D> MGS;
 
-	// MGsweep operator
-	MGSweepOperator<D> S(mg_solver->state(),
-			             mg_solver->boundary(),
-						 mg_solver->sweeper(),
-						 mg_solver->sweepsource(),
-	                               0, false);
+    // MGSweep operator
+    d_S = new Operator_S(mg_solver->state(),
+				             mg_solver->boundary(),
+		                     mgs->sweeper(),
+		                     mgs->sweepsource(),
+		                               0, false);
 
-   // compute USU, USUc
+   d_S->compute_explicit("mgsweeopOperator");
 
-   Projector.SetOperators(S, d_flux_basis);
-
-   Ur_S = new callow::MatrixDense(d_rf, d_rf);
-
-   Projector.Project(Ur_S);
+   d_US = new callow::MatrixDense(d_rf, d_rf);
+   Projector.SetOperators(d_S, d_flux_basis);
+   Projector.Project(d_US);
 
 
+   d_S->compute_explicit("MGSweepOperator");
+   d_US->print_matlab("projected_sweep.tx");
 
   }
 
@@ -262,6 +296,8 @@ void TransientSolver<D>::Construct_Operator()
       (*d_A)(d_rf+i, k+d_rf) = (*d_precursors_decay)(i, k);
     }
   }
+  d_A->print_matlab("Ar.txt");
+
  }
 
 //---------------------------------------------------------------------//
@@ -293,9 +329,6 @@ void TransientSolver<D>::Refersh_Operator()
 
   else if (d_equation == "dd")
   {
-    d_inp->put<std::string>("outer_solver", "GMRES");
-	d_inp->put<int>("outer_krylov_group_cutoff", 0);
-	d_inp->put<std::string>("eigen_solver", "GD");
 	SP_mg_solver mg_solver;
 	mg_solver = new FixedSourceManager<D>(d_inp, d_material, d_mesh, true, true);
 	mg_solver->setup();
@@ -311,8 +344,6 @@ void TransientSolver<D>::Refersh_Operator()
 	L->sweeper()->set_update_boundary(false);
 	d_L = L;
 
-	typedef MGTransportSolver<D> MGS;
-
     // MGSweep operator
 	d_S = new Operator_S(mg_solver->state(),
 			             mg_solver->boundary(),
@@ -323,6 +354,11 @@ void TransientSolver<D>::Refersh_Operator()
 	d_US = new callow::MatrixDense(d_rf, d_rf);
 	Projector.SetOperators(d_S, d_flux_basis);
     Projector.Project(d_US);
+
+    KineticMatrices K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
+
+    d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
+    d_delayed_production = K.delayed_production();
   }
 
   // project if not using deim
@@ -419,23 +455,41 @@ void TransientSolver<D>::Solve(SP_state initial_state)
     d_delayed_production->multiply(x, b);
 
     int rg = d_rf/d_number_groups;
-    for (int g=0; g<d_number_groups; g++)
+
+    if (d_equation == "dd")
     {
-      for (int i=0; i<rg; i++)
-        (*d_sol0_r)[i+g*rg] =
-        		(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
+      Vector b2(d_rf, 0.0);
+      Vector x2(d_rf, 0.0);
+	  for (int g=0; g<d_number_groups; g++)
+	  {
+	    for (int i=0; i<rg; i++)
+		{
+	      b2[i+g*rg] = (*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+		}
+	  }
+      d_US->multiply(b2, x2);
+      for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = (x2[i] + b[i]);
     }
 
-
-    // reconstruct the full solution
-    reconstruct(step_no);
-
-    // store the temperature
-    if (d_multiphysics)
+    else
     {
-      *d_vec_multiphysics[0] = *d_multiphysics;
-       double *y_ = &d_multiphysics->variable(0)[0];
-       d_T->insert_col(step_no+1, y_, 0);
+      for (int g=0; g<d_number_groups; g++)
+      {
+        for (int i=0; i<rg; i++)
+          (*d_sol0_r)[i+g*rg] =
+        		(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
+     }
+   }
+
+   // reconstruct the full solution
+   reconstruct(step_no);
+
+   // store the temperature
+   if (d_multiphysics)
+   {
+     *d_vec_multiphysics[0] = *d_multiphysics;
+      double *y_ = &d_multiphysics->variable(0)[0];
+      d_T->insert_col(step_no+1, y_, 0);
     }
  }
 
