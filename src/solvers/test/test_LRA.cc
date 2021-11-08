@@ -32,7 +32,6 @@
 //#include "angle/test/quadrature_fixture.hh"
 #include "geometry/test/mesh_fixture.hh"
 #include "material/test/material_fixture.hh"
-#include "/home/rabab/opt/gperftools/src/gperftools/profiler.h"
 
 //#include "external_source/test/external_source_fixture.hh"
 
@@ -449,9 +448,8 @@ int test_LRA_ROM(int argc, char *argv[])
 
   time_t begin, end;
   time(&begin);
-  ProfilerStart("test_LRA_rom.prof");
 
-  TransientSolver R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
 
   R.set_multiphysics(mat_lra->physics(),
                      detran_user::update_T_rhs<_2D>,
@@ -462,7 +460,6 @@ int test_LRA_ROM(int argc, char *argv[])
   time(&end);
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
-  ProfilerStop();
 
   SP_matrix flux;
   flux = R.flux();
@@ -630,8 +627,7 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   time_t begin, end;
   time(&begin);
-  ProfilerStart("test_LRA_deim.prof");
-  TransientSolver R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
   R.set_DEIM(basis_deim);
 
   R.set_multiphysics(mat_lra->physics(),
@@ -645,7 +641,6 @@ int test_LRA_DEIM(int argc, char *argv[])
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
 
-  ProfilerStop();
 
   SP_matrix flux;
   flux = R.flux();
