@@ -26,6 +26,8 @@
 #include "solvers/rom/ROMSolver.hh"
 #include "solvers/rom/ROMBasis.hh"
 #include "c5g7_pins.hh"
+#include <time.h>
+
 
 using namespace detran_geometry;
 using namespace detran_utilities;
@@ -115,38 +117,42 @@ int test_core(int argc, char *argv[])
 
   InputDB::SP_input inp = get_input("core");
 
-  /*
+
   std::cout << "########################################################" << "\n";
   std::cout << "################### Full Order Model  ##################" << "\n";
   std::cout << "########################################################" << "\n";
 
+  time_t begin, end;
+  time(&begin);
   EigenvalueManager<_2D> manager(inp, mat, mesh);
   manager.solve();
+  time(&end);
   double keff = manager.state()->eigenvalue();
-  std::cout <<  "keff = " << keff << "\n";&7ahsjshdjdjsdjd
-  jjkjkj
-  */
+  std::cout <<  "keff = " << keff << "\n";
+  time_t elapsed = end - begin;
+  std::cout << "elapsed = " << elapsed << "\n";
 
-  std::cout << "###########################################################" << "\n";
-  std::cout << "################### Reduced Order Model  ##################" << "\n";
-  std::cout << "###########################################################" << "\n";
 
-  ROMSolver<_2D> ROM(inp, mesh, mat);
-  std::cout << mesh->number_cells() << "\n";
-  int r = 20;
-  int n = 2601*7;
-  // get the basis
-  SP_matrix U;
-  U = new callow::MatrixDense(n, 20);
-  ROMBasis::GetBasis("/home/rabab/opt/detran/source/src/solvers/test/flux_basis_core_transport_c5g7_r=20", U);
-
-  SP_vector  fd_rom;
-  // ROM
-  fd_rom = new callow::Vector(n, 0.0);
-  ROM.Solve(U, fd_rom);
-
-  double keff_rom = ROM.keff();
-  std::cout <<  "keff rom = " << keff_rom << "\n";
+//  std::cout << "###########################################################" << "\n";
+//  std::cout << "################### Reduced Order Model  ##################" << "\n";
+//  std::cout << "###########################################################" << "\n";
+//
+//  ROMSolver<_2D> ROM(inp, mesh, mat);
+//  std::cout << mesh->number_cells() << "\n";
+//  int r = 20;
+//  int n = 2601*7;
+//  // get the basis
+//  SP_matrix U;
+//  U = new callow::MatrixDense(n, 20);
+//  ROMBasis::GetBasis("/home/rabab/opt/detran/source/src/solvers/test/flux_basis_core_transport_c5g7_r=20", U);
+//
+//  SP_vector  fd_rom;
+//  // ROM
+//  fd_rom = new callow::Vector(n, 0.0);
+//  ROM.Solve(U, fd_rom);
+//
+//  double keff_rom = ROM.keff();
+//  std::cout <<  "keff rom = " << keff_rom << "\n";
 
 return 0;
 }
