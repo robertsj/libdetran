@@ -139,6 +139,12 @@ ADD_TEST(test_LRA               test_LRA 0)
 ADD_TEST(test_LRA               test_LRA_ROM 1)
 ADD_TEST(test_LRA               test_LRA_ROM 2)
 
+ADD_EXECUTABLE(test_c5g7         	test_c5g7.cc)
+TARGET_LINK_LIBRARIES(test_c5g7   	solvers)
+ADD_TEST(test_pin            	test_c5g7  0)
+ADD_TEST(test_assembly          test_c5g7  1)
+ADD_TEST(test_core              test_c5g7  2)
+
 
 #ADD_EXECUTABLE(test_IAEA2D       	test_IAEA2D.cc)
 #TARGET_LINK_LIBRARIES(test_IAEA2D    solvers)
@@ -147,8 +153,3 @@ ADD_TEST(test_LRA               test_LRA_ROM 2)
 #ADD_TEST(test_IAEA2D           test_DEIM_snapshots 2)
 #ADD_TEST(test_IAEA2D            test_IAEA_DEIM  3)
 
-ADD_EXECUTABLE(test_c5g7         	test_c5g7.cc)
-TARGET_LINK_LIBRARIES(test_c5g7   	solvers)
-ADD_TEST(test_pin            	test_c5g7  0)
-ADD_TEST(test_assembly          test_c5g7  1)
-ADD_TEST(test_core              test_c5g7  2)
