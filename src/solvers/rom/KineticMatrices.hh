@@ -19,18 +19,18 @@
 
 using namespace detran;
 
-
+template <class D>
 class KineticMatrices
 {
   public:
-  typedef callow::MatrixDense::SP_matrix		 SP_matrix; 
+  typedef callow::MatrixDense::SP_matrix		         SP_matrix;
   typedef callow::Vector::SP_vector                      SP_vector;
   typedef detran_utilities::InputDB::SP_input            SP_input; 
   typedef detran_geometry::Mesh::SP_mesh                 SP_mesh;
   typedef TimeDependentMaterial::SP_material             SP_material;
-  typedef typename Eigensolver<_1D>::Fixed_T          Fixed_T;
+  typedef typename Eigensolver<D>::Fixed_T          Fixed_T;
   typedef typename Fixed_T::SP_manager              SP_mg_solver;
-  typedef MGSweepOperator<_1D>                        Operator_S;
+  typedef MGSweepOperator<D>                        Operator_S;
   typedef typename Operator_S::SP_operator          SP_operator;
 
   KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP_matrix basis_f, SP_matrix basis_p);

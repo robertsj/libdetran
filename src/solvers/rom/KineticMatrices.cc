@@ -24,8 +24,9 @@ using namespace detran_utilities;
 
 typedef callow::MatrixDense::SP_matrix       SP_matrix;
 
+template <class D>
 
-KineticMatrices::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP_matrix basis_f, SP_matrix basis_p)
+KineticMatrices<D>::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP_matrix basis_f, SP_matrix basis_p)
 :d_input(inp),
  d_mesh(mesh),
  d_mat(mat),
@@ -52,14 +53,15 @@ KineticMatrices::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP
   {
 	// get the sweep operator
 	SP_mg_solver mg_solver;
-	mg_solver = new FixedSourceManager<_1D>(d_input, d_mat, d_mesh);
+	mg_solver = new FixedSourceManager<D>(d_input, d_mat, d_mesh);
+
 	mg_solver->setup();
 	mg_solver->set_solver();
 
-	MGSolverGMRES<_1D>* mgs =
-		dynamic_cast<MGSolverGMRES<_1D>*>(&(*mg_solver->solver()));
+	MGSolverGMRES<D>* mgs =
+		dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
 
-	typedef MGTransportSolver<_1D> MGS;
+   typedef MGTransportSolver<D> MGS;
 
    // MGSweep operator
    d_S = new Operator_S(mg_solver->state(),
@@ -73,8 +75,8 @@ KineticMatrices::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP
 }
 
 //----------------------------------------------------------------------------//
-
-SP_matrix KineticMatrices::precursors_decay()
+template <class D>
+SP_matrix KineticMatrices<D>::precursors_decay()
 {
   // precursors decay
   SP_matrix P;
@@ -104,14 +106,14 @@ SP_matrix KineticMatrices::precursors_decay()
 }
 
 //----------------------------------------------------------------------------//
-
-SP_matrix KineticMatrices::delayed_production()
+template <class D>
+SP_matrix KineticMatrices<D>::delayed_production()
 {
   int m;
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
-  SP_matrix D;
-  D = new callow::MatrixDense(d_rf, d_rp);
+  SP_matrix DP;
+  DP = new callow::MatrixDense(d_rf, d_rp);
 
   int rg = d_rf/d_mat->number_groups();
 
@@ -149,7 +151,7 @@ SP_matrix KineticMatrices::delayed_production()
       {
         v += D_tmp(i, j)*(*d_basis_p)(j, k);
       }
-      D->insert(i, k, v);
+      DP->insert(i, k, v);
     }
   }
  }
@@ -169,18 +171,18 @@ SP_matrix KineticMatrices::delayed_production()
           {
             double l =  d_mat->lambda(i);
             value += (*d_basis_f)(n, r)*l/(1+d_dt*l)*d_mat->chi_d(m, i, g)*(*d_basis_p)((i*num_cells+n), c);
-            D->insert(r, c, value);
+            DP->insert(r, c, value);
          }
        }
      }
    }
  }
- return D;
+ return DP;
 }
 
 //----------------------------------------------------------------------------//
-
-SP_matrix KineticMatrices::precursors_production()
+template <class D>
+SP_matrix KineticMatrices<D>::precursors_production()
 {
   int m;
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
@@ -208,3 +210,9 @@ SP_matrix KineticMatrices::precursors_production()
   }
   return F;
 }
+
+//----------------------------------------------------------------------------//
+
+SOLVERS_INSTANTIATE_EXPORT(KineticMatrices<_1D>)
+SOLVERS_INSTANTIATE_EXPORT(KineticMatrices<_2D>)
+SOLVERS_INSTANTIATE_EXPORT(KineticMatrices<_3D>)
