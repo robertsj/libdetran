@@ -291,7 +291,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("TWIGL benchmark"));
   inp->put<int>("dimension",                      2);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "diffusion");
+  inp->put<std::string>("equation",               "dd");
   inp->put<std::string>("bc_west",                "reflect");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<std::string>("bc_south",               "reflect");
@@ -310,7 +310,7 @@ InputDB::SP_input get_input()
   inp->put<int>("quad_number_polar_octant",       8);
   inp->put<int>("quad_number_azimuth_octant",     8);
 
-  inp->put<string>("outer_solver",          "GS");
+  inp->put<string>("outer_solver",          "GMRES");
   inp->put<int>("outer_krylov_group_cutoff",      0);
   //inp->put<int>("compute_boundary_flux",          1);
 
@@ -344,7 +344,7 @@ InputDB::SP_input get_input()
   inp->put<int>("compute_boundary_flux",                1);
   if (inp->get<std::string>("equation") != "diffusion")
   {
-	inp->put<int>("ts_discrete",              1);
+	inp->put<int>("ts_discrete",              0);
 	inp->put<int>("store_angular_flux",       1);
   }
 
@@ -455,8 +455,8 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
  TS_2D::SP_mesh mesh = get_mesh(3);
 
- const char* flux_basis = "/home/rabab/Desktop/twigl_ramp_flux_basis_r=15";
- const char* precursors_basis = "/home/rabab/Desktop/twigl_ramp_precursors_basis_r=15";
+ const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
+ const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
 
   int r = 15;
   int n = mesh->number_cells();
@@ -502,7 +502,7 @@ int test_TWIGL_ROM(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
   R.Solve(ic);
 
