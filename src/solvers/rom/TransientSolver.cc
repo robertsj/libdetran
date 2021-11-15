@@ -120,6 +120,7 @@ void TransientSolver<D>::initialize_precursors()
      (*d_precursors)(cell + i*d_num_cells, 0) =  (*d_P)[cell + i*d_num_cells];
    }
  }
+
 }
 
 //------------------------------------------------------------------------------------//
@@ -198,6 +199,7 @@ void TransientSolver<D>::ProjectInitial()
     (*d_power)[0] += d_state->phi(0)[cell]*d_material->sigma_f(m, 0) +
       	             d_state->phi(1)[cell]*d_material->sigma_f(m, 1) ;
   }
+
 }
 
 //------------------------------------------------------------------------------------//
@@ -206,8 +208,7 @@ template <class D>
 void TransientSolver<D>::Construct_Operator()
 {
   // get the matrices
-  KineticMatrices K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
-
+  KineticMatrices<D> K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
   d_precursors_decay = new callow::MatrixDense(d_rc, d_rc);
   d_precursors_decay = K.precursors_decay();
 
@@ -216,7 +217,6 @@ void TransientSolver<D>::Construct_Operator()
 
   d_precursors_production = new callow::MatrixDense(d_rc, d_rf);
   d_precursors_production = K.precursors_production();
-
 
   OperatorProjection Projector(1);
 
@@ -355,7 +355,7 @@ void TransientSolver<D>::Refersh_Operator()
 	Projector.SetOperators(d_S, d_flux_basis);
     Projector.Project(d_US);
 
-    KineticMatrices K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
+    KineticMatrices<D> K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
 
     d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
     d_delayed_production = K.delayed_production();
