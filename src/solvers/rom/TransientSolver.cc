@@ -139,9 +139,6 @@ void TransientSolver<D>::ProjectInitial()
     }
   }
 
-  d_phi->print_matlab("initial_flux.txt");
-  d_P->print_matlab("initial_precursors");
-
   // project initial flux
   d_flux_basis->multiply_transpose(*d_phi, *d_phi0_r);
 
@@ -152,8 +149,6 @@ void TransientSolver<D>::ProjectInitial()
   Vector b1(d_rf, 0.0);
 
   d_delayed_production->multiply(*d_P0_r, b1);
-
-  b1.print_matlab("b1.txt");
 
   // fill the RHS vector of Ax=b
   int rg = d_rf/d_number_groups;
@@ -239,12 +234,10 @@ void TransientSolver<D>::Construct_Operator()
 	dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
 	Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
 
-
 	// Transport operator
 	L = mgs->get_operator();
 	L->sweeper()->set_update_boundary(false);
 	d_L = L;
-    L->compute_explicit("mgtransport_operator");
 	typedef MGTransportSolver<D> MGS;
 
     // MGSweep operator
@@ -254,33 +247,26 @@ void TransientSolver<D>::Construct_Operator()
 		                     mgs->sweepsource(),
 		                               0, false);
 
-   d_S->compute_explicit("mgsweeopOperator");
-
    d_US = new callow::MatrixDense(d_rf, d_rf);
    Projector.SetOperators(d_S, d_flux_basis);
    Projector.Project(d_US);
-
-
-   d_S->compute_explicit("MGSweepOperator");
-   d_US->print_matlab("projected_sweep.tx");
-
   }
 
   // project neutron transport operator
 
-  Projector.SetOperators(d_L, d_flux_basis);
-
-  d_Lr = new callow::MatrixDense(d_rf, d_rf);
-
-  Projector.Project(d_Lr);
-
-  for (int i=0; i<d_rf; i++)
-  { // fill the upper left of A
-    for (int j=0; j<d_rf; j++)
-    {
-      (*d_A)(i, j) = (*d_Lr)(i, j);
-     }
-  }
+//  Projector.SetOperators(d_L, d_flux_basis);
+//
+//  d_Lr = new callow::MatrixDense(d_rf, d_rf);
+//
+//  Projector.Project(d_Lr);
+//
+//  for (int i=0; i<d_rf; i++)
+//  { // fill the upper left of A
+//    for (int j=0; j<d_rf; j++)
+//    {
+//      (*d_A)(i, j) = (*d_Lr)(i, j);
+//     }
+//  }
 
   // fill the lower half of A
   for (int i=0; i<d_rc ; i++)
@@ -296,8 +282,6 @@ void TransientSolver<D>::Construct_Operator()
       (*d_A)(d_rf+i, k+d_rf) = (*d_precursors_decay)(i, k);
     }
   }
-  d_A->print_matlab("Ar.txt");
-
  }
 
 //---------------------------------------------------------------------//
