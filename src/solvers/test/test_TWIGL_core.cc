@@ -302,7 +302,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("TWIGL benchmark"));
   inp->put<int>("dimension",                      2);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "dd");
+  inp->put<std::string>("equation",               "diffusion");
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<std::string>("bc_south",               "vacuum");
@@ -311,7 +311,6 @@ InputDB::SP_input get_input()
   inp->put<double>("ts_final_time",               0.6);
   inp->put<double>("ts_step_size",                0.01);
   inp->put<int>("ts_max_iters",                    1);
-  inp->put<int>("ts_max_iters",                   10);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
   inp->put<int>("ts_output",                      0);

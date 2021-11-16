@@ -417,7 +417,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
   {
     t += d_dt;
 
-    size_t iteration = 0;
+    size_t iteration = 1;
     for (; iteration <= d_maximum_iterations; ++iteration)
     {
       step(step_no, t);
