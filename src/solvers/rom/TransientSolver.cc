@@ -167,7 +167,7 @@ void TransientSolver<D>::ProjectInitial()
 
     d_US->multiply(x2, b2);
 
-    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i]*2 + b1[i]*2 ;
+    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i] + b1[i] ;
  }
 
  else
