@@ -271,12 +271,12 @@ Mesh2D::SP_mesh get_mesh(Mesh2D::size_t fmm = 1)
     fm[5] = fmm * 3;
     Mesh2D::vec_int mt(36);
 
-    mt[0] = 2; mt[1] = 1; mt[2] = 2; mt[3] = 2; mt[4] = 1; mt[5] = 2;
-    mt[6] = 1; mt[7] = 0; mt[8] = 2; mt[9] = 1; mt[10] = 0; mt[11] = 2;
-    mt[12] = 2; mt[13] = 2; mt[14] = 2; mt[15] = 2; mt[16] = 2; mt[17] = 2;
+    mt[0] = 2; mt[1] = 2; mt[2] = 2; mt[3] = 2; mt[4] = 2; mt[5] = 2;
+    mt[6] = 2; mt[7] = 0; mt[8] = 1; mt[9] = 1; mt[10] = 0; mt[11] = 2;
+    mt[12] = 2; mt[13] = 1; mt[14] = 2; mt[15] = 2; mt[16] = 1; mt[17] = 2;
 
     mt[18] = 2; mt[19] = 1; mt[20] = 2; mt[21] = 2; mt[22] = 1; mt[23] = 2;
-    mt[24] = 1; mt[25] = 0; mt[26] = 2; mt[27] = 1; mt[28] = 0; mt[29] = 2;
+    mt[24] = 2; mt[25] = 0; mt[26] = 1; mt[27] = 1; mt[28] = 0; mt[29] = 2;
     mt[30] = 2; mt[31] = 2; mt[32] = 2; mt[33] = 2; mt[34] = 2; mt[35] = 2;
 
     Mesh2D::SP_mesh mesh = Mesh2D::Create(fm, fm, cm, cm, mt);
