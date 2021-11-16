@@ -10,6 +10,7 @@
 // LIST OF TEST FUNCTIONS
 #define TEST_LIST      \
         FUNC(test_TWIGL_core)\
+		FUNC(test_TWIGL_core_ROM)
 
 #include "TestDriver.hh"
 #include "TimeStepper.hh"
@@ -446,6 +447,99 @@ int test_TWIGL_core(int argc, char *argv[])
   printf("%1.14f", elapsed);
 
   return 0;
+}
 
 
+int test_TWIGL_core_ROM(int argc, char *argv[])
+{
+
+ InputDB::SP_input inp =get_input();
+ bool transport = false;
+ if (inp->get<std::string>("equation") != "diffusion") transport = true;
+ TS_2D::SP_material mat(new TWIGLMaterial(1, transport));
+
+ //-------------------------------------------------------------------------//
+ // MESH
+ //-------------------------------------------------------------------------//
+
+ TS_2D::SP_mesh mesh = get_mesh(3);
+ const char* flux_basis;
+ const char* precursors_basis;
+
+ if (transport)
+ {
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20";
+ }
+
+ else
+ {
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
+   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
+ }
+
+  int r = 20;
+  int rc = 20;
+  int n = mesh->number_cells();
+  SP_matrix basis_f;
+  basis_f = new callow::MatrixDense(n*2, r*2);
+  ROMBasis::GetBasis(flux_basis, basis_f);
+
+  SP_matrix basis_p;
+  basis_p = new callow::MatrixDense(n, rc);
+  ROMBasis::GetBasis(precursors_basis, basis_p);
+
+/*
+  //-------------------------- steady state ROM -----------------//
+  ROMSolver<_2D> ROM(inp, mesh, mat);
+  SP_vector  ROM_flux;
+  ROM_flux = new callow::Vector(2*n, 0.0);
+  ROM.Solve(basis_f, ROM_flux);
+  double keff_rom = ROM.keff();
+
+*/
+  //get initial state
+
+  EigenvalueManager<_2D> manager(inp, mat, mesh);
+  manager.solve();
+  State::SP_state ic = manager.state();
+  mat->set_eigenvalue(ic->eigenvalue());
+  mat->update(0, 0, 1, false);
+
+
+  // Normalize state.
+  double F = 0;
+
+  vec_int matmap = mesh->mesh_map("MATERIAL");
+  for (int i = 0; i < mesh->number_cells(); ++i)
+  {
+    int m = matmap[i];
+    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0)+
+         (ic->phi(1)[i]) * mat->sigma_f(m, 1);
+  }
+
+
+  ic->scale(1.0/F);
+  time_t begin, end;
+  time(&begin);
+
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
+
+  R.Solve(ic);
+
+  time(&end);
+
+  SP_matrix flux;
+  flux = R.flux();
+  flux->print_matlab("twigl_core_flux_rom.txt");
+
+  SP_vector power;
+  power = R.power();
+  power->print_matlab("twigl_core_power_rom.txt");
+
+  time_t elapsed = end - begin;
+  std::cout << "elapsed = " << elapsed << "\n";
+  printf("%1.14f", elapsed);
+  R.Residual()->print_matlab("LRA_residual.txt");
+ return 0;
 }
