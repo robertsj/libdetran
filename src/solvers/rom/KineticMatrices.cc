@@ -49,29 +49,29 @@ KineticMatrices<D>::KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat,
        d_equation = d_input->template get<std::string>("equation");
   // need to assert the number of rows in the basis is related to the number of cells
 
-  if (d_equation == "dd")
-  {
-	// get the sweep operator
-	SP_mg_solver mg_solver;
-	mg_solver = new FixedSourceManager<D>(d_input, d_mat, d_mesh);
-
-	mg_solver->setup();
-	mg_solver->set_solver();
-
-	MGSolverGMRES<D>* mgs =
-		dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
-
-   typedef MGTransportSolver<D> MGS;
-
-   // MGSweep operator
-   d_S = new Operator_S(mg_solver->state(),
-					    mg_solver->boundary(),
-			            mgs->sweeper(),
-			            mgs->sweepsource(),
-			            0, false);
-
-
-  }
+//  if (d_equation == "dd")
+//  {
+//	// get the sweep operator
+//	SP_mg_solver mg_solver;
+//	mg_solver = new FixedSourceManager<D>(d_input, d_mat, d_mesh);
+//
+//	mg_solver->setup();
+//	mg_solver->set_solver();
+//
+//	MGSolverGMRES<D>* mgs =
+//		dynamic_cast<MGSolverGMRES<D>*>(&(*mg_solver->solver()));
+//
+//   typedef MGTransportSolver<D> MGS;
+//
+//   // MGSweep operator
+//   d_S = new Operator_S(mg_solver->state(),
+//					    mg_solver->boundary(),
+//			            mgs->sweeper(),
+//			            mgs->sweepsource(),
+//			            0, false);
+//
+//
+//  }
 }
 
 //----------------------------------------------------------------------------//
@@ -106,39 +106,36 @@ SP_matrix KineticMatrices<D>::precursors_decay()
 }
 
 //----------------------------------------------------------------------------//
+
 template <class D>
-SP_matrix KineticMatrices<D>::delayed_production()
+SP_matrix KineticMatrices<D>::delayed_production(SP_operator S)
 {
   int m;
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
 
   SP_matrix DP;
   DP = new callow::MatrixDense(d_rf, d_rp);
-
   int rg = d_rf/d_mat->number_groups();
+  callow::MatrixDense D_tmp(d_rf, d_number_precursor_groups*num_cells);
 
-  if (d_equation == "dd")
+  for (int i=0; i<d_number_precursor_groups; i++)
   {
-	callow::MatrixDense D_tmp(d_rf, d_number_precursor_groups*num_cells);
-
-    for (int i=0; i<d_number_precursor_groups; i++)
+    double l =  d_mat->lambda(i);
+    for (int n=0; n<num_cells; n++)
     {
-      double l =  d_mat->lambda(i);
-      for (int n=0; n<num_cells; n++)
+      callow::Vector v(num_cells*num_groups, 0.0);
+      callow::Vector out(num_cells*num_groups, 0.0);
+      for (int g=0; g<num_groups; g++)
       {
-        callow::Vector v(num_cells*num_groups, 0.0);
-        callow::Vector out(num_cells*num_groups, 0.0);
-        for (int g=0; g<num_groups; g++)
-        {
-          m = mat_map[n];
-          v[n + g*num_cells] = l*d_mat->chi_d(m, i, g)/(1+d_dt*l);
-        }
-        d_S->multiply(v, out);
+        m = mat_map[n];
+        v[n + g*num_cells] = l*d_mat->chi_d(m, i, g)/(1+d_dt*l);
+      }
 
-       callow::Vector out_(d_rf, 0.0);
-       d_basis_f->multiply_transpose(out, out_);
+      S->multiply(v, out);
+      callow::Vector out_(d_rf, 0.0);
+      d_basis_f->multiply_transpose(out, out_);
 
-       D_tmp.insert_col(n+num_cells*i, &out_[0], 0);
+      D_tmp.insert_col(n+num_cells*i, &out_[0], 0);
     }
   }
   //matrix-matrix multiplication
@@ -154,10 +151,21 @@ SP_matrix KineticMatrices<D>::delayed_production()
       DP->insert(i, k, v);
     }
   }
+
+  return DP;
+
  }
 
-  else if (d_equation == "diffusion")
+//----------------------------------------------------------------------------//
+
+ template <class D>
+  SP_matrix KineticMatrices<D>::delayed_production()
   {
+    int m;
+	const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
+	int rg = d_rf/d_mat->number_groups();
+	SP_matrix DP;
+	DP = new callow::MatrixDense(d_rf, d_rp);
     for (int r=0; r<d_rf; r++)
     {
 	  int g = r/rg;
@@ -176,7 +184,7 @@ SP_matrix KineticMatrices<D>::delayed_production()
        }
      }
    }
- }
+
  return DP;
 }
 

@@ -36,6 +36,7 @@ class KineticMatrices
   KineticMatrices(SP_input inp, SP_mesh mesh, SP_material mat, SP_matrix basis_f, SP_matrix basis_p);
   SP_matrix precursors_decay();
   SP_matrix delayed_production();
+  SP_matrix delayed_production(SP_operator);
   SP_matrix precursors_production();
 
  private:

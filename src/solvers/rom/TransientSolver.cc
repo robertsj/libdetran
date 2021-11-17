@@ -168,7 +168,7 @@ void TransientSolver<D>::ProjectInitial()
     d_US->multiply(x2, b2);
 
     for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i] + b1[i] ;
- }
+  }
 
  else
  {
@@ -208,7 +208,6 @@ void TransientSolver<D>::Construct_Operator()
   d_precursors_decay = K.precursors_decay();
 
   d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
-  d_delayed_production = K.delayed_production();
 
   d_precursors_production = new callow::MatrixDense(d_rc, d_rf);
   d_precursors_production = K.precursors_production();
@@ -220,6 +219,8 @@ void TransientSolver<D>::Construct_Operator()
   {
     SP_lossoperator L(new DiffusionLossOperator(d_inp, d_material, d_mesh, true, 0.0, false, 1.0, false));
     d_L = L;
+
+    d_delayed_production = K.delayed_production();
   }
 
   else if (d_equation == "dd")
@@ -250,23 +251,26 @@ void TransientSolver<D>::Construct_Operator()
    d_US = new callow::MatrixDense(d_rf, d_rf);
    Projector.SetOperators(d_S, d_flux_basis);
    Projector.Project(d_US);
+
+   d_delayed_production = K.delayed_production(d_S);
+
   }
 
   // project neutron transport operator
 
-//  Projector.SetOperators(d_L, d_flux_basis);
-//
-//  d_Lr = new callow::MatrixDense(d_rf, d_rf);
-//
-//  Projector.Project(d_Lr);
-//
-//  for (int i=0; i<d_rf; i++)
-//  { // fill the upper left of A
-//    for (int j=0; j<d_rf; j++)
-//    {
-//      (*d_A)(i, j) = (*d_Lr)(i, j);
-//     }
-//  }
+  Projector.SetOperators(d_L, d_flux_basis);
+
+  d_Lr = new callow::MatrixDense(d_rf, d_rf);
+
+  Projector.Project(d_Lr);
+
+  for (int i=0; i<d_rf; i++)
+  { // fill the upper left of A
+    for (int j=0; j<d_rf; j++)
+    {
+      (*d_A)(i, j) = (*d_Lr)(i, j);
+     }
+  }
 
   // fill the lower half of A
   for (int i=0; i<d_rc ; i++)
@@ -342,7 +346,7 @@ void TransientSolver<D>::Refersh_Operator()
     KineticMatrices<D> K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
 
     d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
-    d_delayed_production = K.delayed_production();
+    d_delayed_production = K.delayed_production(d_S);
   }
 
   // project if not using deim
@@ -369,8 +373,7 @@ void TransientSolver<D>::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, true);
 
-  //if (d_material->update_material)
-
+  if (d_material->update_material)
   Refersh_Operator();
 
   d_solver->set_operators(d_A, db);
