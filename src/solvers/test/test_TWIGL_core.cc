@@ -126,9 +126,15 @@ public:
         if (t < 0.1)
           st = s_t[0][1];
         else if (t >= 0.1 && t < 0.3)
+        {
+          update_material = true;
           st = s_t[0][1]*(0.3-t)/0.2 + (s_t[0][1]-0.0035)*(t-0.1)/0.2;
+        }
         else
+        {
+          update_material = false;
           st = s_t[0][1]-0.0035;
+        }
         set_sigma_t(0, 1, st);
       }
       else
@@ -467,8 +473,8 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
  if (transport)
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20_diff";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20_diff";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20";
  }
 
  else
