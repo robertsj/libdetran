@@ -11,7 +11,7 @@
 
 template <class D>
 TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material material,
-		                         SP_matrix flux_basis, SP_matrix precursors_basis)
+		                         SP_matrix flux_basis, SP_matrix precursors_basis, bool interpolaton)
 :d_mesh(mesh),
  d_material(material),
  d_inp(inp),
@@ -75,11 +75,24 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
   if (d_inp->check("equation"))
       d_equation = d_inp->template get<std::string>("equation");
 
+
+  if (interpolaton) d_interp = true;
+  else d_interp = false;
+
   if (d_equation == "dd")
   {
     d_inp->put<std::string>("outer_solver", "GMRES");
 	d_inp->put<int>("outer_krylov_group_cutoff", 0);
     d_inp->put<std::string>("eigen_solver", "GD");
+
+    if (d_interp)
+    {
+      d_Lr_snapshots = new callow::MatrixDense(d_rf*d_rf, d_number_steps+1);
+
+      d_Sr_snapshots = new callow::MatrixDense(d_rf*d_rf, d_number_steps+1);
+
+      d_Src_snapshots = new callow::MatrixDense(d_rf*d_rc, d_number_steps+1);
+    }
   }
 
 
@@ -286,6 +299,14 @@ void TransientSolver<D>::Construct_Operator()
       (*d_A)(d_rf+i, k+d_rf) = (*d_precursors_decay)(i, k);
     }
   }
+
+  if (d_equation=="dd" && d_interp)
+  {
+    d_Lr_snapshots->insert_col(0, d_Lr->values());
+    d_Sr_snapshots->insert_col(0, d_US->values());
+    d_Src_snapshots->insert_col(0, d_delayed_production->values());
+  }
+
  }
 
 //---------------------------------------------------------------------//
@@ -478,6 +499,13 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       double *y_ = &d_multiphysics->variable(0)[0];
       d_T->insert_col(step_no+1, y_, 0);
     }
+
+   if (d_equation=="dd" && d_interp)
+   {
+     d_Lr_snapshots->insert_col(step_no+1, d_Lr->values());
+     d_Sr_snapshots->insert_col(step_no+1, d_US->values());
+     d_Src_snapshots->insert_col(step_no+1, d_delayed_production->values());
+   }
  }
 
 }
@@ -703,6 +731,16 @@ void TransientSolver<D>::set_DEIM(SP_matrix U_deim)
 }
 
 //---------------------------------------------------------------------------//
+template <class D>
+void TransientSolver<D>::set_ProjectonInterpolate(const char*, const char*, const char*)
+{
+  d_projection_interpolate = true;
+
+
+}
+
+//---------------------------------------------------------------------------//
+
 template <class D>
 bool TransientSolver<D>::check_convergence()
 {

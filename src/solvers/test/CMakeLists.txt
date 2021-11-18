@@ -147,8 +147,9 @@ ADD_TEST(test_core              test_c5g7  2)
 
 ADD_EXECUTABLE(test_TWIGL_core       	test_TWIGL_core.cc)
 TARGET_LINK_LIBRARIES(test_TWIGL_core    solvers)
-ADD_TEST(test_TWIGL          test_TWIGL_core 0)
-ADD_TEST(test_TWIGL          test_TWIGL_core_ROM 1)
+ADD_TEST(test_TWIGL_core         test_TWIGL_core 0)
+ADD_TEST(test_TWIGL_core         test_TWIGL_core_ROM 1)
+ADD_TEST(test_TWIGL_core         get_TWIGL_core_projections 2)
 
 
 #ADD_EXECUTABLE(test_IAEA2D       	test_IAEA2D.cc)

@@ -72,7 +72,7 @@ public:
   typedef typename Operator_S::SP_operator          SP_operator;
 
 
-  TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis);
+  TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis, bool interpolaton);
 
   void Solve(SP_state initial_state);
 
@@ -83,6 +83,9 @@ public:
                       multiphysics_pointer update_multiphysics_rhs,
 					  SP_matrix Temp_State_basis,
                       void* multiphysics_data = NULL);
+
+  void set_ProjectonInterpolate(const char*, const char*, const char*);
+
   /// flux getter
   SP_matrix flux() {return d_flux;}
   /// precursors getter
@@ -95,6 +98,28 @@ public:
   SP_matrix Temperature() {return d_T;}
 
   SP_vector Residual(){return d_Residual;}
+
+
+  SP_matrix Lr_snapshots()
+  {
+    return d_Lr_snapshots;
+  }
+
+  SP_matrix Sr_snapshots()
+  {
+    return d_Sr_snapshots;
+  }
+
+  SP_matrix Src_snapshots()
+  {
+    return d_Src_snapshots;
+  }
+
+  SP_matrix d_Lr_snapshots;
+
+  SP_matrix d_Sr_snapshots;
+
+  SP_matrix d_Src_snapshots;
 
 
 private:
@@ -221,6 +246,7 @@ private:
   // MG sweep operator
   SP_operator d_S;
 
+  bool d_projection_interpolate;
 
   SP_matrix d_US;
   /// Compute the initial precursors concentration
@@ -249,6 +275,9 @@ private:
   SP_matrix multiphysics_basis;
 
   SP_matrix XS;
+
+  bool d_interp;
+
   void step(int, double);
 
   /// DEIM offline stage
