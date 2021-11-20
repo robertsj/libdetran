@@ -535,15 +535,15 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
 
+  const char* mgs_projection = "twigl_core_Lr_snapshots.txt";
+  const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
+  const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
+
+  R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection);
+
   R.Solve(ic);
 
   time(&end);
-
-  const char* mgs_projection;
-  const char* sweep_projection;
-  const char* delayedSweep_projection;
-
-
 
   SP_matrix flux;
   flux = R.flux();

@@ -36,6 +36,8 @@
 #include "KineticMatrices.hh"
 #include "offline_stage.hh"
 #include "DEIM.hh"
+#include <iostream>
+#include <fstream>
 
 using namespace detran;
 using namespace callow;
@@ -86,6 +88,8 @@ public:
 
   void set_ProjectonInterpolate(const char*, const char*, const char*);
 
+  void InterpolateProjection(int step_no);
+
   /// flux getter
   SP_matrix flux() {return d_flux;}
   /// precursors getter
@@ -113,6 +117,23 @@ public:
   SP_matrix Src_snapshots()
   {
     return d_Src_snapshots;
+  }
+
+  double** get_data(const char* fname, unsigned m, unsigned n)
+  {
+    double** data = 0;
+    data =  new double* [m];
+
+    std::ifstream input(fname);
+    for (int i = 0; i < m; i++)
+    {
+  	  data[i] = new double[n];
+      for (int j=0; j <n; j++)
+  	  {
+  	    input >> data[i][j];
+  	  }
+    }
+   return data;
   }
 
   SP_matrix d_Lr_snapshots;
@@ -246,6 +267,8 @@ private:
   // MG sweep operator
   SP_operator d_S;
 
+  double* t_interp;
+
   bool d_projection_interpolate;
 
   SP_matrix d_US;
@@ -256,7 +279,7 @@ private:
   /// Construct matrix
   void Construct_Operator();
   /// Update the operator 
-  void Refersh_Operator();
+  void Refersh_Operator(int );
   /// Reconstruct the full order solution
   void reconstruct(int i);
   /// Working multiphysics vector
@@ -278,6 +301,12 @@ private:
 
   bool d_interp;
 
+  double** mgsr;
+
+  double** Sr;
+
+  double** Src;
+
   void step(int, double);
 
   /// DEIM offline stage
@@ -297,5 +326,6 @@ private:
   void ComputeResidual(int);
 
 };
+
 
 #endif /* SOLVERS_ROM_TRANSIENTSOLVER_HH_ */
