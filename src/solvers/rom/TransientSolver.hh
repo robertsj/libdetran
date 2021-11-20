@@ -86,7 +86,7 @@ public:
 					  SP_matrix Temp_State_basis,
                       void* multiphysics_data = NULL);
 
-  void set_ProjectonInterpolate(const char*, const char*, const char*);
+  void set_ProjectonInterpolate(const char*, const char*, const char*, int);
 
   void InterpolateProjection(int step_no);
 
@@ -306,6 +306,9 @@ private:
   double** Sr;
 
   double** Src;
+
+  // number of projection interpolation points
+  int d_I;
 
   void step(int, double);
 

@@ -539,7 +539,7 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
   const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
 
-  R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection);
+  //R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection, 7);
 
   R.Solve(ic);
 
@@ -567,7 +567,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
  InputDB::SP_input inp =get_input();
 
- inp->put<double>("ts_step_size", 0.3);
+ inp->put<double>("ts_step_size", 0.1);
 
  bool transport = false;
  if (inp->get<std::string>("equation") != "diffusion") transport = true;
