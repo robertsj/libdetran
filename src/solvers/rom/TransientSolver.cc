@@ -312,7 +312,7 @@ void TransientSolver<D>::Construct_Operator()
 //---------------------------------------------------------------------//
 
 template <class D>
-void TransientSolver<D>::Refersh_Operator(int step_no)
+void TransientSolver<D>::Refersh_Operator(double t)
 {
   OperatorProjection Projector(1);
 
@@ -337,7 +337,7 @@ void TransientSolver<D>::Refersh_Operator(int step_no)
 
   else if (d_equation == "dd")
   {
-    if (d_projection_interpolate) InterpolateProjection(step_no);
+    if (d_projection_interpolate) InterpolateProjection(t);
 
     else
     {
@@ -371,6 +371,9 @@ void TransientSolver<D>::Refersh_Operator(int step_no)
 
       d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
       d_delayed_production = K.delayed_production(d_S);
+
+      d_Lr->print_matlab("dL_dd.txt");
+      d_US->print_matlab("Us.txt");
    }
   }
 
@@ -399,7 +402,7 @@ void TransientSolver<D>::step(int step_no, double t)
   d_material->update(t, d_dt, 1, true);
 
   if (d_material->update_material)
-  Refersh_Operator(step_no);
+  Refersh_Operator(t);
 
 
   d_solver->set_operators(d_A, db);
@@ -468,8 +471,6 @@ void TransientSolver<D>::Solve(SP_state initial_state)
 
     d_delayed_production->multiply(x, b);
 
-    d_delayed_production->print_matlab("delayed_production.txt");
-
     int rg = d_rf/d_number_groups;
 
     if (d_equation == "dd")
@@ -484,8 +485,6 @@ void TransientSolver<D>::Solve(SP_state initial_state)
 		}
 	  }
       d_US->multiply(b2, x2);
-
-      d_US->print_matlab("sweep_projection.txt");
 
       for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = (x2[i] + b[i]);
     }
@@ -509,7 +508,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
      *d_vec_multiphysics[0] = *d_multiphysics;
       double *y_ = &d_multiphysics->variable(0)[0];
       d_T->insert_col(step_no+1, y_, 0);
-    }
+   }
 
    if (d_equation=="dd" && d_interp)
    {
@@ -629,25 +628,24 @@ void TransientSolver<D>::DEIM_offline()
 //----------------------------------------------------------------------------//
 
 template <class D>
-void TransientSolver<D>::InterpolateProjection(int step_no)
+void TransientSolver<D>::InterpolateProjection(double t)
 {
-  double t_current = step_no*d_dt;
+  //double t_current = (step_no)*d_dt;
   int lower = 0;
-  int upper = 0;
 
   for (int i=0; i<d_I-1; i++)
   {
-	if (t_interp[i] <= t_current && t_interp[i+1] >= t_current)
+	if (t_interp[i] <= t && t_interp[i+1] >= t)
 	{
 	  lower = i;
-      upper = i+1;
 	  break;
 	}
   }
-  std::cout << t_current << " " << t_interp[lower] << " " << t_interp[upper] << "\n";
+
+  std::cout << "t= " << t << " " << t_interp[lower] << " " << t_interp[lower+1] << "\n";
 
   double t1 = t_interp[lower];
-  double t2 = t_interp[upper];
+  double t2 = t_interp[lower+1];
 
   for (int i=0; i<d_rf; i++)
   {
@@ -657,28 +655,44 @@ void TransientSolver<D>::InterpolateProjection(int step_no)
 
       int id = lower + c*d_I;
       //std::cout << "i=" << i << " j=" << j << " c=" << c << " id=" << id << "\n";
-      (*d_Lr)(j, i) = mgsr[id][2] + ((mgsr[id+1][2] - mgsr[id][2])*(t_current - t1)/(t2-t1));
-      (*d_US)(j, i) = Sr[id][2] + ((Sr[id+1][2] - Sr[id][2])*(t_current - t1)/(t2-t1));
-      //if (i ==0 && j==0) (std::cout << " ** " << mgsr[id][2] << "  " << mgsr[id+1][2] << " " << (*d_Lr)(j, i) <<  " " << id << "  ****\n");
+      (*d_Lr)(j, i) = mgsr[id][2] + ((mgsr[id+1][2] - mgsr[id][2])*(t - t1)/(t2-t1));
+      (*d_US)(j, i) = Sr[id][2] + ((Sr[id+1][2] - Sr[id][2])*(t - t1)/(t2-t1));
+       //if (c==1300) (std::cout << " ** t= "<< t << " " << mgsr[id][2] << "  " << mgsr[id+1][2] << " " << (*d_Lr)(j, i) <<  " " << id << " " << i << " " << j<< "  ****\n");
     }
   }
 
-  if (step_no == 30)d_Lr->print_matlab("Lr__.txt");
+  if (0.1<t && t<0.111)
+  {
+	printf("%1.14f", t);
+    std::cout << t << "  &&&&& \n"; d_Lr->print_matlab("dL_11.txt");
+    std::cout << t << "  &&&&& \n"; d_US->print_matlab("dSc_11.txt");
+    std::cout << (*d_Lr)(20, 32) << " ****n\n";
+  }
 
   for (int k=0; k<d_rc; k++)
   {
     for (int i=0; i<d_rf; i++)
     {
       int c = k*d_rf + i;
-      int id = lower + (c)*d_I;
+      int id = lower + c*d_I;
 
-      (*d_delayed_production)(i, k) = Src[id][2] + ((Src[id+1][2] - Src[id][2])*(t_current - t1)/(t2-t1));
+      (*d_delayed_production)(i, k) = Src[id][2] + ((Src[id+1][2] - Src[id][2])*(t- t1)/(t2-t1));
+
+      if (c==900) (std::cout << " ** t= "<< t << " " << Src[id][2] << "  " << Src[id+1][2] << " " << (*d_delayed_production)(i, k) <<  " " << id << " " << i << " " << k<< "  ****\n");
+
     }
   }
 
-  if (step_no == 28)d_Lr->print_matlab("Lr__.txt");
-  if (step_no == 28)d_US->print_matlab("Us.txt");
-  if (step_no == 28)d_delayed_production->print_matlab("Usc.txt");
+  if (0.1<t && t<0.12)
+   {
+ 	printf("%1.14f", t);
+     std::cout << t << "  &&&&& \n"; d_delayed_production->print_matlab("delayed.txt");
+     std::cout << (*d_delayed_production)(19, 15) << " ****n\n";
+   }
+
+//  if (step_no == 28)d_Lr->print_matlab("Lr__.txt");
+//  if (step_no == 28)d_US->print_matlab("Us.txt");
+//  if (step_no == 28)d_delayed_production->print_matlab("Usc.txt");
 }
 
 //----------------------------------------------------------------------------//
@@ -702,7 +716,6 @@ void TransientSolver<D>::DEIM_online()
         (*d_A)(i, j) = v;
       }
     }
-
 }
 
 //----------------------------------------------------------------------------//
@@ -816,12 +829,11 @@ void TransientSolver<D>::set_ProjectonInterpolate(const char* Lr_fname, const ch
 
   Src = get_data(Src_fname, d_rf*d_rc*I, 3);
 
-  double dt_interp = 0.6/I;
+  double dt_interp = 0.6/(I-1);
   // need to get the interpolating points
   for (int i=0; i<I; i++)
   {
     t_interp[i] = i*dt_interp;
-    std::cout << t_interp[i] << "\n";
   }
 }
 

@@ -126,7 +126,7 @@ public:
         double st;
         if (t < 0.1)
           st = s_t[0][1];
-        else if (t >= 0.1 && t < 0.3)
+        else if (t >= 0.1 && t < 0.31)
         {
           update_material = true;
           st = s_t[0][1]*(0.3-t)/0.2 + (s_t[0][1]-0.0035)*(t-0.1)/0.2;
@@ -539,7 +539,7 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
   const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
 
-  //R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection, 7);
+  //R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection, 13);
 
   R.Solve(ic);
 
@@ -567,7 +567,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
  InputDB::SP_input inp =get_input();
 
- inp->put<double>("ts_step_size", 0.1);
+ inp->put<double>("ts_step_size", 0.05);
 
  bool transport = false;
  if (inp->get<std::string>("equation") != "diffusion") transport = true;

@@ -88,7 +88,7 @@ public:
 
   void set_ProjectonInterpolate(const char*, const char*, const char*, int);
 
-  void InterpolateProjection(int step_no);
+  void InterpolateProjection(double t);
 
   /// flux getter
   SP_matrix flux() {return d_flux;}
@@ -279,7 +279,7 @@ private:
   /// Construct matrix
   void Construct_Operator();
   /// Update the operator 
-  void Refersh_Operator(int );
+  void Refersh_Operator(double);
   /// Reconstruct the full order solution
   void reconstruct(int i);
   /// Working multiphysics vector
