@@ -126,12 +126,12 @@ public:
         double st;
         if (t < 0.1)
           st = s_t[0][1];
-        else if (t >= 0.1 && t < 0.31)
+        else if (t >= 0.1 && t < 0.3+d_dt)
         {
           update_material = true;
           st = s_t[0][1]*(0.3-t)/0.2 + (s_t[0][1]-0.0035)*(t-0.1)/0.2;
         }
-        else
+        else if (t > 0.3+d_dt)
         {
           update_material = false;
           st = s_t[0][1]-0.0035;
@@ -535,11 +535,18 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
 
-  const char* mgs_projection = "twigl_core_Lr_snapshots.txt";
-  const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
-  const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
+//  const char* mgs_projection = "twigl_core_Lr_snapshots.txt";
+//  const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
+//  const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
 
-  //R.set_ProjectonInterpolate(mgs_projection,sweep_projection, delayedSweep_projection, 13);
+  const char* mgs_projection = "Lr.txt";
+  const char* sweep_projection = "Sr.txt";
+  const char* delayedSweep_projection = "Src.txt";
+
+  double I[61];
+  for (int i=0; i<62; i++) I[i]=i*0.01;
+
+  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 61, I);
 
   R.Solve(ic);
 
@@ -605,6 +612,16 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   SP_matrix basis_p;
   basis_p = new callow::MatrixDense(n, rc);
   ROMBasis::GetBasis(precursors_basis, basis_p);
+
+//
+//  SP_matrix d_Lr_snapshots;
+//  SP_matrix d_Sr_snapshots;
+//  SP_matrix d_Src_snapshots;
+//
+//  d_Lr_snapshots = new callow::MatrixDense(1600, 2);
+//  d_Sr_snapshots = new callow::MatrixDense(1600, 2);
+//  d_Src_snapshots = new callow::MatrixDense(1600, 2);
+
 
   //get initial state
 

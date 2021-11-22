@@ -131,8 +131,7 @@ void TransientSolver<D>::initialize_precursors()
      // store the initial concentration in the solution matrix
      (*d_precursors)(cell + i*d_num_cells, 0) =  (*d_P)[cell + i*d_num_cells];
    }
- }
-
+  }
 }
 
 //------------------------------------------------------------------------------------//
@@ -163,40 +162,44 @@ void TransientSolver<D>::ProjectInitial()
   d_delayed_production->multiply(*d_P0_r, b1);
 
   // fill the RHS vector of Ax=b
-  int rg = d_rf/d_number_groups;
+ // int rg = d_rf/d_number_groups;
 
-  if (d_equation == "dd")
-  {
-    Vector b2(d_rf, 0.0);
-    Vector x2(d_rf, 0.0);
-  	for (int g=0; g<d_number_groups; g++)
-  	{
-  	  for (int i=0; i<rg; i++)
-  	  {
-  	    x2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
-      }
-    }
 
-    d_US->multiply(x2, b2);
+ for (int i=0; i<d_rf; i++) (*d_sol_r)[i] = (*d_phi0_r)[i];
+ for (int i=0; i<d_rc; i++) (*d_sol_r)[i+d_rf] = (*d_P0_r)[i];
 
-    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i] + b1[i] ;
-  }
-
- else
- {
-   for (int g=0; g<d_number_groups; g++)
-   {
-     for (int i=0; i<rg; i++)
-	  (*d_sol0_r)[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b1[i+g*rg];
-   }
- }
-
-  // add the projected precursors
-  for (int i=0; i<d_rc; i++)
-  {
-    (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
-  }
-
+//  if (d_equation == "dd")
+//  {
+//    Vector b2(d_rf, 0.0);
+//    Vector x2(d_rf, 0.0);
+//  	for (int g=0; g<d_number_groups; g++)
+//  	{
+//  	  for (int i=0; i<rg; i++)
+//  	  {
+//  	    x2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+//      }
+//    }
+//
+//    d_US->multiply(x2, b2);
+//
+//    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i] + b1[i] ;
+//  }
+//
+// else
+// {
+//   for (int g=0; g<d_number_groups; g++)
+//   {
+//     for (int i=0; i<rg; i++)
+//	  (*d_sol0_r)[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b1[i+g*rg];
+//   }
+// }
+//
+//  // add the projected precursors
+//  for (int i=0; i<d_rc; i++)
+//  {
+//    (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
+//  }
+//
   // compute and store the initial power
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
   int m;
@@ -394,6 +397,51 @@ void TransientSolver<D>::Refersh_Operator(double t)
   }
 }
 
+
+
+//------------------------------------------------------------------------------------//
+template <class D>
+void TransientSolver<D>::compute_RHS()
+{
+  Vector b(d_rf, 0.0);
+  Vector x(d_rc, 0.0);
+
+  for (int i=0; i<d_rc; i++)
+  {
+    x[i] = (*d_sol_r)[i+d_rf];
+	(*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
+  }
+
+  d_delayed_production->multiply(x, b);
+
+  int rg = d_rf/d_number_groups;
+
+  if (d_equation == "dd")
+  {
+    Vector b2(d_rf, 0.0);
+	Vector x2(d_rf, 0.0);
+	for (int g=0; g<d_number_groups; g++)
+	{
+	  for (int i=0; i<rg; i++)
+	  {
+		  b2[i+g*rg] = (*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+		}
+	  }
+	  d_US->multiply(b2, x2);
+
+	  for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = (x2[i] + b[i]);
+	}
+
+	else
+	{
+	  for (int g=0; g<d_number_groups; g++)
+	  {
+		for (int i=0; i<rg; i++)
+		  (*d_sol0_r)[i+g*rg] =
+				(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
+	 }
+	}
+}
 //------------------------------------------------------------------------------------//
 
 template <class D>
@@ -402,8 +450,11 @@ void TransientSolver<D>::step(int step_no, double t)
   d_material->update(t, d_dt, 1, true);
 
   if (d_material->update_material)
-  Refersh_Operator(t);
+  {
+    Refersh_Operator(t);
+  }
 
+  compute_RHS();
 
   d_solver->set_operators(d_A, db);
 
@@ -458,46 +509,6 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       if (iteration == d_maximum_iterations) converged = true;
       if (converged) break;
     }    // end iterations
-
-    // update the RHS
-
-    Vector b(d_rf, 0.0);
-    Vector x(d_rc, 0.0);
-    for (int i=0; i<d_rc; i++)
-    {
-      x[i] = (*d_sol_r)[i+d_rf];
-      (*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
-    }
-
-    d_delayed_production->multiply(x, b);
-
-    int rg = d_rf/d_number_groups;
-
-    if (d_equation == "dd")
-    {
-      Vector b2(d_rf, 0.0);
-      Vector x2(d_rf, 0.0);
-	  for (int g=0; g<d_number_groups; g++)
-	  {
-	    for (int i=0; i<rg; i++)
-		{
-	      b2[i+g*rg] = (*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
-		}
-	  }
-      d_US->multiply(b2, x2);
-
-      for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = (x2[i] + b[i]);
-    }
-
-    else
-    {
-      for (int g=0; g<d_number_groups; g++)
-      {
-        for (int i=0; i<rg; i++)
-          (*d_sol0_r)[i+g*rg] =
-        		(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
-     }
-   }
 
    // reconstruct the full solution
    reconstruct(step_no);
@@ -630,12 +641,11 @@ void TransientSolver<D>::DEIM_offline()
 template <class D>
 void TransientSolver<D>::InterpolateProjection(double t)
 {
-  //double t_current = (step_no)*d_dt;
   int lower = 0;
 
-  for (int i=0; i<d_I-1; i++)
+  for (int i=0; i<d_I; i++)
   {
-	if (t_interp[i] <= t && t_interp[i+1] >= t)
+	if (t_interp[i] <= t && t_interp[i+1]+1E-6 >= t)
 	{
 	  lower = i;
 	  break;
@@ -653,20 +663,9 @@ void TransientSolver<D>::InterpolateProjection(double t)
     {
       int c = i*d_rf + j;
 
-      int id = lower + c*d_I;
-      //std::cout << "i=" << i << " j=" << j << " c=" << c << " id=" << id << "\n";
-      (*d_Lr)(j, i) = mgsr[id][2] + ((mgsr[id+1][2] - mgsr[id][2])*(t - t1)/(t2-t1));
-      (*d_US)(j, i) = Sr[id][2] + ((Sr[id+1][2] - Sr[id][2])*(t - t1)/(t2-t1));
-       //if (c==1300) (std::cout << " ** t= "<< t << " " << mgsr[id][2] << "  " << mgsr[id+1][2] << " " << (*d_Lr)(j, i) <<  " " << id << " " << i << " " << j<< "  ****\n");
+      (*d_Lr)(j, i) = mgsr[c][lower] + ((mgsr[c][lower+1] - mgsr[c][lower])*(t - t1)/(t2-t1));
+      (*d_US)(j, i) = Sr[c][lower] + ((Sr[c][lower+1] - Sr[c][lower])*(t - t1)/(t2-t1));
     }
-  }
-
-  if (0.1<t && t<0.111)
-  {
-	printf("%1.14f", t);
-    std::cout << t << "  &&&&& \n"; d_Lr->print_matlab("dL_11.txt");
-    std::cout << t << "  &&&&& \n"; d_US->print_matlab("dSc_11.txt");
-    std::cout << (*d_Lr)(20, 32) << " ****n\n";
   }
 
   for (int k=0; k<d_rc; k++)
@@ -675,24 +674,9 @@ void TransientSolver<D>::InterpolateProjection(double t)
     {
       int c = k*d_rf + i;
       int id = lower + c*d_I;
-
-      (*d_delayed_production)(i, k) = Src[id][2] + ((Src[id+1][2] - Src[id][2])*(t- t1)/(t2-t1));
-
-      if (c==900) (std::cout << " ** t= "<< t << " " << Src[id][2] << "  " << Src[id+1][2] << " " << (*d_delayed_production)(i, k) <<  " " << id << " " << i << " " << k<< "  ****\n");
-
+      (*d_delayed_production)(i, k) = Src[c][lower] + ((Src[c][lower+1] - Src[c][lower])*(t- t1)/(t2-t1));
     }
   }
-
-  if (0.1<t && t<0.12)
-   {
- 	printf("%1.14f", t);
-     std::cout << t << "  &&&&& \n"; d_delayed_production->print_matlab("delayed.txt");
-     std::cout << (*d_delayed_production)(19, 15) << " ****n\n";
-   }
-
-//  if (step_no == 28)d_Lr->print_matlab("Lr__.txt");
-//  if (step_no == 28)d_US->print_matlab("Us.txt");
-//  if (step_no == 28)d_delayed_production->print_matlab("Usc.txt");
 }
 
 //----------------------------------------------------------------------------//
@@ -814,26 +798,25 @@ void TransientSolver<D>::set_DEIM(SP_matrix U_deim)
 //---------------------------------------------------------------------------//
 
 template <class D>
-void TransientSolver<D>::set_ProjectonInterpolate(const char* Lr_fname, const char* Sr_fname, const char* Src_fname, int I)
+void TransientSolver<D>::set_ProjectonInterpolate(const char* Lr_fname, const char* Sr_fname, const char* Src_fname, int I, double I_[])
 {
-
   d_I = I;
 
   t_interp = new double[I];
 
   d_projection_interpolate = true;
 
-  mgsr = get_data(Lr_fname, d_rf*d_rf*I, 3);
+  mgsr = get_data(Lr_fname, d_rf*d_rf, I);
 
-  Sr = get_data(Sr_fname, d_rf*d_rf*I, 3);
+  Sr = get_data(Sr_fname, d_rf*d_rf, I);
 
-  Src = get_data(Src_fname, d_rf*d_rc*I, 3);
+  Src = get_data(Src_fname, d_rf*d_rc, I);
 
   double dt_interp = 0.6/(I-1);
   // need to get the interpolating points
   for (int i=0; i<I; i++)
   {
-    t_interp[i] = i*dt_interp;
+    t_interp[i] = I_[i];
   }
 }
 

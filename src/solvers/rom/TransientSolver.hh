@@ -86,7 +86,7 @@ public:
 					  SP_matrix Temp_State_basis,
                       void* multiphysics_data = NULL);
 
-  void set_ProjectonInterpolate(const char*, const char*, const char*, int);
+  void set_ProjectonInterpolate(const char*, const char*, const char*, int, double I_[]);
 
   void InterpolateProjection(double t);
 
@@ -327,6 +327,8 @@ private:
 
   /// compute resuidal vector at each time step
   void ComputeResidual(int);
+
+  void compute_RHS();
 
 };
 
