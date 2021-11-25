@@ -59,7 +59,7 @@ typedef MGTransportSolver<_2D> MGS;
 
 typedef TimeStepper<_2D> TS_2D;
 
-
+int fm = 4;
 int main(int argc, char *argv[])
 {
   callow_initialize(argc, argv);
@@ -329,7 +329,7 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_north",               "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
-  inp->put<double>("ts_step_size",                0.01);
+  inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
@@ -417,7 +417,7 @@ int test_TWIGL_core(int argc, char *argv[])
   // MESH
   //-------------------------------------------------------------------------//
 
-  TS_2D::SP_mesh mesh = get_mesh(3);
+  TS_2D::SP_mesh mesh = get_mesh(fm);
 
 
   //-------------------------------------------------------------------------//
@@ -471,7 +471,6 @@ int test_TWIGL_core(int argc, char *argv[])
 
 int test_TWIGL_core_ROM(int argc, char *argv[])
 {
-
  InputDB::SP_input inp =get_input();
  bool transport = false;
  if (inp->get<std::string>("equation") != "diffusion") transport = true;
@@ -481,14 +480,14 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
  // MESH
  //-------------------------------------------------------------------------//
 
- TS_2D::SP_mesh mesh = get_mesh(3);
+ TS_2D::SP_mesh mesh = get_mesh(fm);
  const char* flux_basis;
  const char* precursors_basis;
 
  if (transport)
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=30";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=30";
  }
 
  else
@@ -499,8 +498,8 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 //   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
 }
 
-  int r = 20;
-  int rc = 20;
+  int r = 30;
+  int rc = 30;
   int n = mesh->number_cells();
   SP_matrix basis_f;
   basis_f = new callow::MatrixDense(n*2, r*2);
@@ -552,14 +551,14 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 //  const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
 //  const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
 
-  const char* mgs_projection = "Lr.txt";
-  const char* sweep_projection = "Sr.txt";
-  const char* delayedSweep_projection = "Src.txt";
+  const char* mgs_projection = "Lr_fm_4.txt";
+  const char* sweep_projection = "Sr_fm_4.txt";
+  const char* delayedSweep_projection = "Src_fm_4.txt";
 
 
   double I[2]= {0.1, 0.3};
 
-  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 2, I);
+  //R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 2, I);
 
   R.Solve(ic);
 
@@ -567,11 +566,11 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("twigl_core_flux_rom.txt");
+  flux->print_matlab("twigl_core_flux_rom_fm=4_ref.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("twigl_core_power_rom.txt");
+  power->print_matlab("twigl_core_power_rom_fm=4_ref.txt");
 
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
@@ -595,7 +594,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
  // MESH
  //-------------------------------------------------------------------------//
 
- TS_2D::SP_mesh mesh = get_mesh(3);
+ TS_2D::SP_mesh mesh = get_mesh(4);
 
 
  EigenvalueManager<_2D> manager(inp, mat, mesh);
@@ -610,8 +609,8 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
  if (transport)
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=30";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=30";
  }
 
  else
@@ -622,8 +621,8 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 //   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
  }
 
-  int r = 20;
-  int rc = 20;
+  int r = 30;
+  int rc = 30;
   int n = mesh->number_cells();
   SP_matrix basis_f;
   basis_f = new callow::MatrixDense(n*2, r*2);
@@ -633,7 +632,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   basis_p = new callow::MatrixDense(n, rc);
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
-  double dt = 0.01;
+  double dt = 0.001;
   int no = 3;
   inp->put<double>("ts_step_size", dt);
 
@@ -700,9 +699,9 @@ int get_TWIGL_core_projections(int argc, char *argv[])
     if (i == 2) L->compute_explicit("L2");
  }
 
-  Lr_data.print_matlab("Lr_data.txt");
-  Sr_data.print_matlab("Sr_data.txt");
-  D_data.print_matlab("Dr_data.txt");
+  Lr_data.print_matlab("Lr_data_fm_4.txt");
+  Sr_data.print_matlab("Sr_data_fm_4.txt");
+  D_data.print_matlab("Dr_data_fm_4.txt");
 
 //
 //  SP_matrix d_Lr_snapshots;
