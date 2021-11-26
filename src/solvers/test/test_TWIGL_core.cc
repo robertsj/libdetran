@@ -322,7 +322,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("TWIGL benchmark"));
   inp->put<int>("dimension",                      2);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "dd");
+  inp->put<std::string>("equation",               "diffusion");
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<std::string>("bc_south",               "vacuum");
@@ -486,20 +486,20 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
  if (transport)
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=30";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=30";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=20";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=20";
  }
 
  else
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_r=20_diff";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_r=20_diff";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_diff_basis_r=20_diff";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_diff_basis_r=20_diff";
 //   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
 //   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
-}
+  }
 
-  int r = 30;
-  int rc = 30;
+  int r = 20;
+  int rc = 20;
   int n = mesh->number_cells();
   SP_matrix basis_f;
   basis_f = new callow::MatrixDense(n*2, r*2);
@@ -558,24 +558,40 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   double I[2]= {0.1, 0.3};
 
-  //R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 2, I);
+  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 2, I);
 
   R.Solve(ic);
 
   time(&end);
 
+  const char* flux_fname;
+  const char* power_fname;
+
+  if (transport)
+  {
+    flux_fname = "twigl_core_flux_rom_fm=4.txt";
+    power_fname = "twigl_core_power_rom_fm=4.txt";
+  }
+
+  else
+  {
+    flux_fname = "twigl_core_flux_rom_fm=4_diff.txt";
+    power_fname = "twigl_core_power_rom_fm=4_diff.txt";
+  }
+
+
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("twigl_core_flux_rom_fm=4_ref.txt");
+  flux->print_matlab(flux_fname);
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("twigl_core_power_rom_fm=4_ref.txt");
+  power->print_matlab(power_fname);
 
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
   printf("%1.14f", elapsed);
-  R.Residual()->print_matlab("LRA_residual.txt");
+
  return 0;
 }
 
@@ -609,8 +625,8 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
  if (transport)
  {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=30";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=30";
+   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=20";
+   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=20";
  }
 
  else
@@ -621,8 +637,8 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 //   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
  }
 
-  int r = 30;
-  int rc = 30;
+  int r = 20;
+  int rc = 20;
   int n = mesh->number_cells();
   SP_matrix basis_f;
   basis_f = new callow::MatrixDense(n*2, r*2);

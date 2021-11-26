@@ -449,7 +449,7 @@ int test_LRA_ROM(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
 
   R.set_multiphysics(mat_lra->physics(),
                      detran_user::update_T_rhs<_2D>,
@@ -521,7 +521,7 @@ int test_LRA_DEIM(int argc, char *argv[])
     XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
     deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=5_r=15";
 
-   nnz_diffusion = 32835;
+   nnz_diffusion = 35860;
 
    }
    else if (fm == 4)
@@ -533,7 +533,7 @@ int test_LRA_DEIM(int argc, char *argv[])
        XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=4";
        deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=4_r=15";
 
-      nnz_diffusion = 20944;
+      nnz_diffusion = 22880;
    }
 
    else if (fm == 2)
@@ -543,11 +543,11 @@ int test_LRA_DEIM(int argc, char *argv[])
       flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_flux_fom_basis_30_fm=2";
       precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_precursors_basis_30";
       XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis";
-      deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=2_r=15";
+      deim_basis = "./../../../source/src/solvers/test/rom_basis/LRA_deim_basis_001_fm=2_r=15_synthetic";
 
-      nnz_diffusion = 5148;
+      nnz_diffusion = 5632;
    }
-//
+
   int n = (fm*11)*(fm*11);
   int rc = 30;
   int rf = 30;
@@ -627,7 +627,7 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   time_t begin, end;
   time(&begin);
-  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
   R.set_DEIM(basis_deim);
 
   R.set_multiphysics(mat_lra->physics(),
@@ -648,7 +648,7 @@ int test_LRA_DEIM(int argc, char *argv[])
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_power_deim_001_fm=4_rl=15_r=30.txt");
+  power->print_matlab("lra_power_deim_001_fm=2_rl=15_r=30.txt");
 
   SP_matrix spatial_power;
   spatial_power = R.spatial_power();

@@ -291,7 +291,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("TWIGL benchmark"));
   inp->put<int>("dimension",                      2);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "dd");
+  inp->put<std::string>("equation",               "diffusion");
   inp->put<std::string>("bc_west",                "reflect");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<std::string>("bc_south",               "reflect");
@@ -502,7 +502,7 @@ int test_TWIGL_ROM(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
 
   R.Solve(ic);
 
@@ -594,7 +594,7 @@ int test_TWIGL_DEIM(int argc, char *argv[])
 
   time_t begin, end;
   time(&begin);
-  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
+  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p, false);
   R.set_DEIM(basis_deim);
   R.Solve(ic);
   time(&end);
