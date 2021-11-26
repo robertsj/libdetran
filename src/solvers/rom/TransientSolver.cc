@@ -168,38 +168,6 @@ void TransientSolver<D>::ProjectInitial()
  for (int i=0; i<d_rf; i++) (*d_sol_r)[i] = (*d_phi0_r)[i];
  for (int i=0; i<d_rc; i++) (*d_sol_r)[i+d_rf] = (*d_P0_r)[i];
 
-//  if (d_equation == "dd")
-//  {
-//    Vector b2(d_rf, 0.0);
-//    Vector x2(d_rf, 0.0);
-//  	for (int g=0; g<d_number_groups; g++)
-//  	{
-//  	  for (int i=0; i<rg; i++)
-//  	  {
-//  	    x2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
-//      }
-//    }
-//
-//    d_US->multiply(x2, b2);
-//
-//    for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = b2[i] + b1[i] ;
-//  }
-//
-// else
-// {
-//   for (int g=0; g<d_number_groups; g++)
-//   {
-//     for (int i=0; i<rg; i++)
-//	  (*d_sol0_r)[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b1[i+g*rg];
-//   }
-// }
-//
-//  // add the projected precursors
-//  for (int i=0; i<d_rc; i++)
-//  {
-//    (*d_sol0_r)[d_rf + i] = (*d_P0_r)[i];
-//  }
-//
   // compute and store the initial power
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
   int m;
@@ -374,9 +342,6 @@ void TransientSolver<D>::Refersh_Operator(double t)
 
       d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
       d_delayed_production = K.delayed_production(d_S);
-
-      d_Lr->print_matlab("dL_dd.txt");
-      d_US->print_matlab("Us.txt");
    }
   }
 
@@ -397,9 +362,8 @@ void TransientSolver<D>::Refersh_Operator(double t)
   }
 }
 
-
-
 //------------------------------------------------------------------------------------//
+
 template <class D>
 void TransientSolver<D>::compute_RHS()
 {
@@ -409,7 +373,7 @@ void TransientSolver<D>::compute_RHS()
   for (int i=0; i<d_rc; i++)
   {
     x[i] = (*d_sol_r)[i+d_rf];
-	(*d_sol0_r)[i+d_rf] = (*d_sol_r)[i+d_rf];
+	(*d_sol0_r)(i+d_rf) = (*d_sol_r)[i+d_rf];
   }
 
   d_delayed_production->multiply(x, b);
@@ -424,23 +388,24 @@ void TransientSolver<D>::compute_RHS()
 	{
 	  for (int i=0; i<rg; i++)
 	  {
-		  b2[i+g*rg] = (*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
-		}
+	    b2[i+g*rg] = (*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
 	  }
-	  d_US->multiply(b2, x2);
-
-	  for (int i=0; i<d_rf; i++) (*d_sol0_r)[i] = (x2[i] + b[i]);
 	}
 
-	else
+	d_US->multiply(b2, x2);
+
+	for (int i=0; i<d_rf; i++) (*d_sol0_r)(i) = x2[i] + b[i];
+  }
+
+  else
+  {
+    for (int g=0; g<d_number_groups; g++)
 	{
-	  for (int g=0; g<d_number_groups; g++)
-	  {
-		for (int i=0; i<rg; i++)
-		  (*d_sol0_r)[i+g*rg] =
-				(*d_sol_r)[i+g*rg]/(d_material->velocity(g)*d_dt) + b[i+g*rg];
-	 }
+	  for (int i=0; i<rg; i++)
+		(*d_sol0_r)(i+g*rg) =
+			(*d_sol_r)(i+g*rg)/(d_material->velocity(g)*d_dt) + b[i+g*rg];
 	}
+  }
 }
 //------------------------------------------------------------------------------------//
 
@@ -454,6 +419,12 @@ void TransientSolver<D>::step(int step_no, double t)
     Refersh_Operator(t);
   }
 
+//  if (step_no==0)
+//    {
+//      d_sol_r->print_matlab("initial_RHS_TWIGL_core");
+//      d_A->print_matlab("inital_operator_TWIGL_core");
+//    }
+
   compute_RHS();
 
   d_solver->set_operators(d_A, db);
@@ -464,7 +435,16 @@ void TransientSolver<D>::step(int step_no, double t)
     (*d_x0)[i] = (*d_sol_r)[i];
   }
 
+  //d_sol_r->scale(0.0);
+
+//  if (step_no==0)
+//    {
+//  	d_sol_r->print_matlab("initial_RHS_TWIGL_core_after");
+//  	d_A->print_matlab("inital_operator_TWIGL_core_after");
+//     }
+
   d_solver->solve(*d_sol0_r, *d_sol_r);
+
 
   if (d_multiphysics)
   {
