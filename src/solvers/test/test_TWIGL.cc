@@ -298,7 +298,7 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_north",               "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
-  inp->put<double>("ts_step_size",                0.01);
+  inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_iters",                   10);
   inp->put<int>("ts_max_steps",                   1000);
@@ -314,7 +314,7 @@ InputDB::SP_input get_input()
   inp->put<int>("outer_krylov_group_cutoff",      0);
   //inp->put<int>("compute_boundary_flux",          1);
 
-  inp->put<string>("inner_solver",          "SI");
+  inp->put<string>("inner_solver",          "GMRES");
   inp->put<double>("outer_tolerance",       1e-14);
   inp->put<double>("inner_tolerance",       1e-14);
   inp->put<int>("inner_max_iters",          1e5);
@@ -455,8 +455,8 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
  TS_2D::SP_mesh mesh = get_mesh(3);
 
- const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
- const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
+ const char* flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_flux_basis_fm=3_r=15";
+ const char* precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_precursors_fm=3_r=15";
 
   int r = 15;
   int n = mesh->number_cells();
@@ -510,11 +510,11 @@ int test_TWIGL_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("twigl_flux_rom.txt");
+  flux->print_matlab("twigl_flux_rom_syns.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("twigl_power_rom.txt");
+  power->print_matlab("twigl_power_rom_syns.txt");
 
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
