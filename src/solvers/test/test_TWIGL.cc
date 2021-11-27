@@ -299,8 +299,7 @@ InputDB::SP_input get_input()
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
   inp->put<double>("ts_step_size",                0.001);
-  inp->put<int>("ts_max_iters",                    1);
-  inp->put<int>("ts_max_iters",                   10);
+  //inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
   inp->put<int>("ts_output",                      0);
