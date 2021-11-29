@@ -156,17 +156,46 @@ void TransientSolver<D>::ProjectInitial()
   // project initial precursors
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
-  // compute the RHS of the diffusion equation after precursors substitution
-  Vector b1(d_rf, 0.0);
 
-  d_delayed_production->multiply(*d_P0_r, b1);
+  /// compute the RHS of the step 1
+  Vector b(d_rf, 0.0);
+  Vector x(d_rc, 0.0);
 
-  // fill the RHS vector of Ax=b
- // int rg = d_rf/d_number_groups;
+  for (int i=0; i<d_rc; i++)
+  {
+    x[i] = (*d_P0_r)[i];
+    (*d_sol0_r)(i+d_rf) = (*d_P0_r)[i];
+  }
 
+  d_delayed_production->multiply(x, b);
 
- for (int i=0; i<d_rf; i++) (*d_sol_r)[i] = (*d_phi0_r)[i];
- for (int i=0; i<d_rc; i++) (*d_sol_r)[i+d_rf] = (*d_P0_r)[i];
+  int rg = d_rf/d_number_groups;
+
+  if (d_equation == "dd")
+  {
+    Vector b2(d_rf, 0.0);
+    Vector x2(d_rf, 0.0);
+    for (int g=0; g<d_number_groups; g++)
+    {
+      for (int i=0; i<rg; i++)
+ 	  {
+ 	    b2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+ 	  }
+    }
+    d_US->multiply(b2, x2);
+
+    for (int i=0; i<d_rf; i++) (*d_sol0_r)(i) = x2[i] + b[i];
+  }
+
+  else
+  {
+    for (int g=0; g<d_number_groups; g++)
+ 	{
+ 	  for (int i=0; i<rg; i++)
+ 		(*d_sol0_r)(i+g*rg) =
+ 				(*d_phi0_r)(i+g*rg)/(d_material->velocity(g)*d_dt) + b[i+g*rg];
+ 	}
+  }
 
   // compute and store the initial power
   const vec_int &mat_map = d_mesh->mesh_map("MATERIAL");
@@ -277,8 +306,7 @@ void TransientSolver<D>::Construct_Operator()
     d_Sr_snapshots->insert_col(0, d_US->values());
     d_Src_snapshots->insert_col(0, d_delayed_production->values());
   }
-
- }
+}
 
 //---------------------------------------------------------------------//
 
@@ -419,14 +447,6 @@ void TransientSolver<D>::step(int step_no, double t)
     Refersh_Operator(t);
   }
 
-//  if (step_no==0)
-//    {
-//      d_sol_r->print_matlab("initial_RHS_TWIGL_core");
-//      d_A->print_matlab("inital_operator_TWIGL_core");
-//    }
-
-  compute_RHS();
-
   d_solver->set_operators(d_A, db);
 
   // store previous iteration
@@ -435,13 +455,7 @@ void TransientSolver<D>::step(int step_no, double t)
     (*d_x0)[i] = (*d_sol_r)[i];
   }
 
-  //d_sol_r->scale(0.0);
-
-//  if (step_no==0)
-//    {
-//  	d_sol_r->print_matlab("initial_RHS_TWIGL_core_after");
-//  	d_A->print_matlab("inital_operator_TWIGL_core_after");
-//     }
+  d_sol_r->scale(0.0);
 
   d_solver->solve(*d_sol0_r, *d_sol_r);
 
@@ -489,6 +503,8 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       if (iteration == d_maximum_iterations) converged = true;
       if (converged) break;
     }    // end iterations
+
+    compute_RHS();
 
    // reconstruct the full solution
    reconstruct(step_no);
