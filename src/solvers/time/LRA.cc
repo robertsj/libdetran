@@ -130,7 +130,7 @@ void LRA::update_impl()
 
   if (rom_flag)
   {
-    int r = 10;
+    int r = r_deim;
     double v;
     int cell;
 	d_T_deim = new callow::Vector(r, 0.0);
@@ -204,6 +204,12 @@ void LRA::update_impl()
 	    set_sigma_a(i, 0, sigma_a1          );
       }
     }
+
+    else if (interpolation)
+	{
+
+
+	}
 
     else
     {
@@ -306,7 +312,7 @@ void LRA::set_DEIM(SP_matrix DEIM_basis_)
 {
 
   DEIM_basis = DEIM_basis_;
-  int r_deim = DEIM_basis->number_columns();
+  r_deim = DEIM_basis->number_columns();
   DEIM D(DEIM_basis, r_deim);
 
   l = D.interpolation_indices();
@@ -327,6 +333,19 @@ void LRA::set_DEIM(SP_matrix DEIM_basis_)
 
   d_solver_deim->set_operators(Ur_deim, p);
 }
+
+//---------------------------------------------------------------------------//
+
+void LRA::set_interpolation(double data[])
+{
+  interpolation = true;
+
+  double* xs_data = data;
+
+}
+
+
+
 
 //---------------------------------------------------------------------------//
 

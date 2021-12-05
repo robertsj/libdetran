@@ -156,6 +156,12 @@ public:
   SP_solver d_solver;
   /// linear solver DEIM
   SP_solver d_solver_deim;
+
+  int r_deim;
+
+  bool interpolation;
+
+  double* xs_data;
   //-------------------------------------------------------------------------//
   // ABSTRACT INTERFACE -- ALL TIME DEPENDENT MATERIALS MUST IMPLEMENT THESE
   //-------------------------------------------------------------------------//
@@ -176,6 +182,8 @@ public:
   /// setting for approximating the cross-section using DEIM
   void set_DEIM(SP_matrix U_deim);
 
+  /// function to set the absorption cross section for interpolation
+  void set_interpolation(double xs[]);
 };
 
 //---------------------------------------------------------------------------//

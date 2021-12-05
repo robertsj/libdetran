@@ -151,6 +151,12 @@ ADD_TEST(test_TWIGL_core         test_TWIGL_core 0)
 ADD_TEST(test_TWIGL_core         test_TWIGL_core_ROM 1)
 ADD_TEST(test_TWIGL_core         get_TWIGL_core_projections 2)
 
+ADD_EXECUTABLE(test_LRA_core       	 test_LRA_core.cc)
+TARGET_LINK_LIBRARIES(test_LRA_core     solvers)
+ADD_TEST(test_LRA               test_LRA_core 0)
+ADD_TEST(test_LRA               test_LRA_core_ROM 1)
+ADD_TEST(test_LRA               get_LRA_core_projections 2)
+
 
 #ADD_EXECUTABLE(test_IAEA2D       	test_IAEA2D.cc)
 #TARGET_LINK_LIBRARIES(test_IAEA2D    solvers)
