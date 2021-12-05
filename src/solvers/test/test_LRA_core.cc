@@ -118,29 +118,29 @@ Mesh2D::SP_mesh get_mesh(Mesh2D::size_t fmm = 1)
   Mesh2D::vec_int fm(22, fmm);
 
   int icmm[]={
-		      4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4, 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
-		      4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4, 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
-			  2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4, 2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4,
-			  2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4, 2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4,
-			  1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4, 1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
-			  1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4, 1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0, 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0, 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  1 , 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4, 1, 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4,
+		      4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,   4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
+		      4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,   4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
+			  4 , 4 , 4 , 4 , 2 , 2 , 2 , 2 , 2 , 2 , 2,   2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4,
+			  4 , 4 , 4 , 3 , 2 , 2 , 2 , 2 , 2 , 2 , 2,   2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4,
+			  4 , 4 , 5 , 5 , 1 , 1 , 0 , 0 , 0 , 0 , 1,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
+			  4 , 4 , 5 , 5 , 1 , 1 , 0 , 0 , 0 , 0 , 1,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 1 , 1 , 0 , 0 , 0 , 0 , 1,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4,
 
-		      1 , 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4, 1, 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4,
-		      0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0, 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0, 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4, 0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
-			  1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4, 1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
-			  1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4, 1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
-			  2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4, 2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4,
-			  2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4, 2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4,
-			  4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4, 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
-			  4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4, 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,};
+		      4 , 4 , 2 , 2 , 1 , 1 , 0 , 0 , 0 , 0 , 1,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 2 , 2 , 4 , 4,
+		      4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 2 , 2 , 0 , 0 , 0 , 0 , 0 , 0 , 0,   0 , 0 , 0 , 0 , 0 , 0 , 0 , 2 , 2 , 4 , 4,
+			  4 , 4 , 5 , 5 , 1 , 1 , 0 , 0 , 0 , 0 , 0,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
+			  4 , 4 , 5 , 5 , 1 , 1 , 0 , 0 , 0 , 0 , 0,   1 , 0 , 0 , 0 , 0 , 1 , 1 , 5 , 5 , 4 , 4,
+			  4 , 4 , 4 , 3 , 2 , 2 , 2 , 2 , 2 , 2 , 2,   2 , 2 , 2 , 2 , 2 , 2 , 2 , 3 , 4 , 4 , 4,
+			  4 , 4 , 4 , 4 , 2 , 2 , 2 , 2 , 2 , 2 , 2,   2 , 2 , 2 , 2 , 2 , 2 , 2 , 4 , 4 , 4 , 4,
+			  4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,   4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,
+			  4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,   4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4 , 4,};
 
 
   Mesh2D::vec_int cmm(22*22);
@@ -205,7 +205,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("LRA benchmark"));
 	inp->put<int>("dimension",                2);
 	inp->put<int>("number_groups",            2);
-	inp->put<std::string>("equation",         "dd");
+	inp->put<std::string>("equation",         "diffusion");
 	inp->put<std::string>("bc_west",          "vacuum");
 	inp->put<std::string>("bc_east",          "vacuum");
 	inp->put<std::string>("bc_south",         "vacuum");
@@ -236,8 +236,8 @@ InputDB::SP_input get_input()
 	inp->put<int>("outer_print_level",        0);
 	// inner gmres parameters
 	InputDB::SP_input db(new InputDB("inner_solver_db"));
-	db->put<double>("linear_solver_atol",                 1e-12);
-	db->put<double>("linear_solver_rtol",                 1e-12);
+	db->put<double>("linear_solver_atol",                 1e-9);
+	db->put<double>("linear_solver_rtol",                 1e-9);
 	db->put<string>("linear_solver_type",                 "gmres");
 	db->put<string>("pc_type",                            "petsc_pc");
 	db->put<string>("petsc_pc_type",                      "lu");
@@ -376,10 +376,21 @@ int test_LRA_core_ROM(int argc, char *argv[])
 
   if (fm == 2)
   {
-	 temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=20";
-	 flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=70";
-	 precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30";
-	 XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=20";
+    if (inp->get<std::string>("equation") != "diffusion")
+	{
+	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=20";
+	  flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=70";
+	  precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30";
+	  XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=20";
+	}
+
+	else
+	{
+	  flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_diff_fm_2_r=100";
+	  precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_diff_fm_2_r=30";
+	  XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_diff_fm_2_r=20";
+	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_diff_fm_2_r=20";
+	}
   }
 
   else if (fm == 4)
@@ -400,10 +411,9 @@ int test_LRA_core_ROM(int argc, char *argv[])
       XS_basis = "./../../../source/src/solvers/test/rom_basis/LRA_cross_section_basis_fm=5";
   }
 
-  int rc = 30;
-  int rf = 70;
-
   int n = mesh->number_cells();
+  int rf = 100;
+  int rc = 30;
   int r_deim = 20;
   int r_T = 20;
 
@@ -462,13 +472,13 @@ int test_LRA_core_ROM(int argc, char *argv[])
   ic->scale(1.0e-6/F);
 
   // STEADY STATE ROM
-  ROMSolver<_2D> ROM(inp, mesh, mat);
-  SP_vector  ROM_flux;
-  ROM_flux = new callow::Vector(2*n, 0.0);
-  ROM.Solve(basis_f, ROM_flux);
-  double keff_rom = ROM.keff();
-
-  printf("%f", keff_rom - ic->eigenvalue());
+//  ROMSolver<_2D> ROM(inp, mesh, mat);
+//  SP_vector  ROM_flux;
+//  ROM_flux = new callow::Vector(2*n, 0.0);
+//  ROM.Solve(basis_f, ROM_flux);
+//  double keff_rom = ROM.keff();
+//
+//  printf("%f", keff_rom - ic->eigenvalue());
 
 
 
@@ -493,19 +503,19 @@ int test_LRA_core_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_core_flux_rom_01_fm=2_r=30.txt");
+  flux->print_matlab("lra_core_flux_rom_diff_01_fm=2_r=100.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_core_power_rom_01_fm=2_r=30.txt");
+  power->print_matlab("lra_core_power_rom_diff_01_fm=2_r=100.txt");
 
   SP_matrix spatial_power;
   spatial_power = R.spatial_power();
-  spatial_power->print_matlab("lra_core_spatial_rom_deim_01_fm=2_r=30.txt");
+  spatial_power->print_matlab("lra_core_spatial_rom_diff_deim_01_fm=2_r=100.txt");
 
   SP_matrix T;
   T = R.Temperature();
-  T->print_matlab("lra_core_Temperature_rom_01_fm=2_r=30.txt");
+  T->print_matlab("lra_core_Temperature_rom_diff_01_fm=2_r=100.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
