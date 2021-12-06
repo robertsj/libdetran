@@ -204,14 +204,14 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("LRA benchmark"));
 	inp->put<int>("dimension",                2);
 	inp->put<int>("number_groups",            2);
-	inp->put<std::string>("equation",         "diffusion");
+	inp->put<std::string>("equation",         "dd");
 	inp->put<std::string>("bc_west",          "vacuum");
 	inp->put<std::string>("bc_east",          "vacuum");
 	inp->put<std::string>("bc_south",         "vacuum");
 	inp->put<std::string>("bc_north",         "vacuum");
 	inp->put<int>("bc_zero_flux",             1);
 	inp->put<double>("ts_final_time",         3.00);
-	inp->put<double>("ts_step_size",          0.01);
+	inp->put<double>("ts_step_size",          0.001);
 	inp->put<int>("ts_max_steps",             10000000);
 	//inp->put<int>("ts_scheme",                TS_2D::BDF3);
 	inp->put<int>("ts_output",                0);
@@ -377,18 +377,18 @@ int test_LRA_core_ROM(int argc, char *argv[])
   {
     if (inp->get<std::string>("equation") != "diffusion")
 	{
-	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=20";
-	  flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=70";
-	  precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30";
-	  XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=20";
+      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=50_01";
+      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30_01";
+      XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=20_01";
+	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=20_01";
 	}
 
 	else
 	{
-	  flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_diff_fm_2_r=100";
-	  precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_diff_fm_2_r=30";
-	  XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_diff_fm_2_r=20";
-	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_diff_fm_2_r=20";
+	  flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_diff_fm_2_r=50_01";
+	  precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_diff_fm_2_r=30_01";
+	  XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_diff_fm_2_r=20_01";
+	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_diff_fm_2_r=20_01";
 	}
   }
 
@@ -411,7 +411,7 @@ int test_LRA_core_ROM(int argc, char *argv[])
   }
 
   int n = mesh->number_cells();
-  int rf = 100;
+  int rf = 50;
   int rc = 30;
   int r_deim = 20;
   int r_T = 20;
@@ -502,19 +502,19 @@ int test_LRA_core_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_core_flux_rom_diff_01_fm=2_r=50.txt");
+  flux->print_matlab("lra_core_flux_rom_dd_001_fm=2_r=50_coarse_basis.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_core_power_rom_diff_01_fm=2_r=50.txt");
+  power->print_matlab("lra_core_power_rom_dd_001_fm=2_r=50_coarse_basis.txt");
 
   SP_matrix spatial_power;
   spatial_power = R.spatial_power();
-  spatial_power->print_matlab("lra_core_spatial_rom_diff_01_fm=2_r=50.txt");
+  spatial_power->print_matlab("lra_core_spatial_rom_dd_001_fm=2_r=50_coarse_basis.txt");
 
   SP_matrix T;
   T = R.Temperature();
-  T->print_matlab("lra_core_Temperature_rom_diff_01_fm=2_r=50.txt");
+  T->print_matlab("lra_core_Temperature_rom_dd_001_fm=2_r=50_coarse_basis.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
@@ -544,8 +544,8 @@ int get_LRA_core_projections(int argc, char *argv[])
    //-------------------------------------------------------------------------//
    // Load basis
    //-------------------------------------------------------------------------//
-   const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=50";
-   const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30";
+   const char* flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=50_01";
+   const char* precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30_01";
 
    int n = mesh->number_cells();
    int rf = 30;
@@ -564,34 +564,28 @@ int get_LRA_core_projections(int argc, char *argv[])
    // Interpolating matrices
    //-------------------------------------------------------------------------//
 
-   int no = 151;
-   double dt = 0.01;
+   int no = 1501;
+   double dt = 0.001;
 
    // load XS snapshots
    double** xs_data = 0;
-   xs_data =  new double* [n];
-   std::cout << " reading cross section ************ \n";
+   xs_data =  new double* [no];
 
    std::ifstream input("XS_snapshots.txt");
-   for (int i = 0; i < n; i++)
+   for (int i = 0; i < no; i++)
    {
-	 std::cout << i << "\n";
-	 xs_data[i] = new double[no];
+	 xs_data[i] = new double[n];
 	 for (int j=0; j <n; j++)
 	 {
-	   std::cout << j << "\n";
 	   input >> xs_data[i][j];
 	 }
    }
 
-   std::cout << " read cross section ************ \n";
   //-----------------------------------------------------------------------//
 
   callow::MatrixDense Lr_data(rf*2*rf*2, no);
   callow::MatrixDense Sr_data(rf*2*rf*2, no);
   callow::MatrixDense D_data(rf*2*rc, no);
-
-
 
   for (int i=0; i<no; i++)
   {

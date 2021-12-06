@@ -182,7 +182,7 @@ void LRA::update_impl()
     // update the FAST cross section
     double sigma_a1 = A1[m];
 
-    if (rom_flag)
+    if (rom_flag) // use deim
     {
 	  int r = 10;
 	  sigma_a1 = 0.0;
@@ -200,15 +200,18 @@ void LRA::update_impl()
 	  }
 	  else
 	  {
-	    set_sigma_t(i, 0, sigma_a1  + S21[m]);
+	    set_sigma_t(i, 0, sigma_a1 + S21[m]);
 	    set_sigma_a(i, 0, sigma_a1          );
       }
     }
 
     else if (interpolation)
 	{
+      sigma_a1 = xs_data[i];
 
-
+      double delta_1 = sigma_a1 - A1[m] - B * D1[m];
+      set_sigma_t(i, 0, T1[m] + B * D1[m] + delta_1);
+      set_sigma_a(i, 0, sigma_a1 + B * D1[m]);
 	}
 
     else
@@ -336,11 +339,11 @@ void LRA::set_DEIM(SP_matrix DEIM_basis_)
 
 //---------------------------------------------------------------------------//
 
-void LRA::set_interpolation(double data[])
+void LRA::set_interpolation(double* data)
 {
   interpolation = true;
 
-  double* xs_data = data;
+  xs_data = data;
 
 }
 
