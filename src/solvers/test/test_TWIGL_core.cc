@@ -322,7 +322,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("TWIGL benchmark"));
   inp->put<int>("dimension",                      2);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "diffusion");
+  inp->put<std::string>("equation",               "dd");
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<std::string>("bc_south",               "vacuum");
@@ -344,7 +344,7 @@ InputDB::SP_input get_input()
   inp->put<int>("outer_krylov_group_cutoff",      0);
   //inp->put<int>("compute_boundary_flux",          1);
 
-  inp->put<string>("inner_solver",          "SI");
+  inp->put<string>("inner_solver",          "GMRES");
   inp->put<double>("outer_tolerance",       1e-14);
   inp->put<double>("inner_tolerance",       1e-14);
   inp->put<int>("inner_max_iters",          1e5);
@@ -356,8 +356,8 @@ InputDB::SP_input get_input()
 
   // inner gmres parameters
   InputDB::SP_input db(new InputDB("inner_solver_db"));
- // db->put<double>("linear_solver_atol",                 1e-13);
- // db->put<double>("linear_solver_rtol",                 1e-13);
+  //db->put<double>("linear_solver_atol",                 1e-13);
+  //db->put<double>("linear_solver_rtol",                 1e-13);
   db->put<string>("linear_solver_type",                 "petsc");
   db->put<string>("pc_type",                            "petsc_pc");
   db->put<string>("petsc_pc_type",                      "lu");
@@ -471,29 +471,57 @@ int test_TWIGL_core(int argc, char *argv[])
 
 int test_TWIGL_core_ROM(int argc, char *argv[])
 {
- InputDB::SP_input inp =get_input();
- bool transport = false;
- if (inp->get<std::string>("equation") != "diffusion") transport = true;
- TS_2D::SP_material mat(new TWIGLMaterial(1, transport));
+  InputDB::SP_input inp =get_input();
+  bool transport = false;
+  if (inp->get<std::string>("equation") != "diffusion") transport = true;
+  TS_2D::SP_material mat(new TWIGLMaterial(1, transport));
 
- //-------------------------------------------------------------------------//
- // MESH
- //-------------------------------------------------------------------------//
+  //-------------------------------------------------------------------------//
+  // MESH
+  //-------------------------------------------------------------------------//
 
- TS_2D::SP_mesh mesh = get_mesh(fm);
- const char* flux_basis;
- const char* precursors_basis;
+  TS_2D::SP_mesh mesh = get_mesh(fm);
 
- if (transport)
- {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=20";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=20";
- }
+  //-------------------------------------------------------------------------//
+  // STEADY STATE
+  //-------------------------------------------------------------------------//
 
- else
- {
-   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_diff_basis_r=20_diff";
-   precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_diff_basis_r=20_diff";
+  EigenvalueManager<_2D> manager(inp, mat, mesh);
+  manager.solve();
+  State::SP_state ic = manager.state();
+  mat->set_eigenvalue(ic->eigenvalue());
+  mat->update(0, 0, 1, false);
+  // Normalize state.
+  double F = 0;
+
+  vec_int matmap = mesh->mesh_map("MATERIAL");
+  for (int i = 0; i < mesh->number_cells(); ++i)
+  {
+    int m = matmap[i];
+    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0)+
+         (ic->phi(1)[i]) * mat->sigma_f(m, 1);
+  }
+
+
+  ic->scale(1.0/F);
+
+  //-------------------------------------------------------------------------//
+  // ROM BASIS
+  //-------------------------------------------------------------------------//
+
+  const char* flux_basis;
+  const char* precursors_basis;
+
+  if (transport)
+  {
+    flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_basis_fm_4_r=20";
+    precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_basis_fm_4_r=20";
+  }
+
+  else
+  {
+    flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_diff_basis_r=20_diff";
+    precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_diff_basis_r=20_diff";
 //   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
 //   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
   }
@@ -518,42 +546,17 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   double keff_rom = ROM.keff();
 
 */
-  //get initial state
 
-  EigenvalueManager<_2D> manager(inp, mat, mesh);
-  manager.solve();
-  State::SP_state ic = manager.state();
-  mat->set_eigenvalue(ic->eigenvalue());
-  mat->update(0, 0, 1, false);
-
-
-  // Normalize state.
-  double F = 0;
-
-  vec_int matmap = mesh->mesh_map("MATERIAL");
-  for (int i = 0; i < mesh->number_cells(); ++i)
-  {
-    int m = matmap[i];
-    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0)+
-         (ic->phi(1)[i]) * mat->sigma_f(m, 1);
-  }
-
-
-  ic->scale(1.0/F);
   time_t begin, end;
-
 
   time(&begin);
 
   TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
 
-//  const char* mgs_projection = "twigl_core_Lr_snapshots.txt";
-//  const char* sweep_projection = "twigl_core_Sr_snapshots.txt";
-//  const char* delayedSweep_projection = "twigl_core_Src_snapshots.txt";
-
-  const char* mgs_projection = "Lr_fm_4.txt";
-  const char* sweep_projection = "Sr_fm_4.txt";
-  const char* delayedSweep_projection = "Src_fm_4.txt";
+  // files containing the interpolation points
+  const char* mgs_projection = "Lr_fm_4_r=20.txt";
+  const char* sweep_projection = "Sr_fm_4_r=20.txt";
+  const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
 
 
   double I[2]= {0.1, 0.3};
@@ -566,17 +569,20 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   const char* flux_fname;
   const char* power_fname;
+  const char* spatial_power_fname;
 
   if (transport)
   {
-    flux_fname = "twigl_core_flux_rom_fm=4.txt";
-    power_fname = "twigl_core_power_rom_fm=4.txt";
+    flux_fname = "twigl_core_flux_rom_fm=4_petsc_8.txt";
+    power_fname = "twigl_core_power_rom_fm=4_petsc=8.txt";
+    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4.txt";
   }
 
   else
   {
-    flux_fname = "twigl_core_flux_rom_fm=4_diff.txt";
-    power_fname = "twigl_core_power_rom_fm=4_diff.txt";
+    flux_fname = "twigl_core_flux_rom_fm=4_diff_gmres_8.txt";
+    power_fname = "twigl_core_power_rom_fm=4_diff_gmres_8.txt";
+    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4_diff.txt";
   }
 
 
@@ -587,6 +593,11 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   SP_vector power;
   power = R.power();
   power->print_matlab(power_fname);
+
+  SP_matrix spatial_power;
+  spatial_power = R.spatial_power();
+  spatial_power->print_matlab(spatial_power_fname);
+
 
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
@@ -612,13 +623,19 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
  TS_2D::SP_mesh mesh = get_mesh(4);
 
+ //-------------------------------------------------------------------------//
+ // Steady State
+ //-------------------------------------------------------------------------//
 
  EigenvalueManager<_2D> manager(inp, mat, mesh);
  manager.solve();
  State::SP_state ic = manager.state();
  mat->set_eigenvalue(ic->eigenvalue());
  mat->update(0, 0, 1, false);
- //
+
+ //-------------------------------------------------------------------------//
+ // BASIS
+ //-------------------------------------------------------------------------//
 
  const char* flux_basis;
  const char* precursors_basis;
@@ -649,7 +666,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
   double dt = 0.001;
-  int no = 3;
+  int no = 3; // number of interpolation points
   inp->put<double>("ts_step_size", dt);
 
   double t_interp[no] = {0.1, 0.15,  0.3};
@@ -675,7 +692,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
     SP_matrix_Base dL; //mg transport operator
     SP_matrix_Base dS; // sweep operator
 
-    SP_matrix Dr; //
+    SP_matrix Dr;
     SP_matrix Sr;
     SP_matrix Lr;
 
@@ -710,72 +727,14 @@ int get_TWIGL_core_projections(int argc, char *argv[])
     Sr_data.insert_col(i, Sr->values());
     D_data.insert_col(i, Dr->values());
 
-    if (i == 0) L->compute_explicit("L0");
-    if (i == 1) L->compute_explicit("L1");
-    if (i == 2) L->compute_explicit("L2");
+//    if (i == 0) L->compute_explicit("L0");
+//    if (i == 1) L->compute_explicit("L1");
+//    if (i == 2) L->compute_explicit("L2");
  }
 
   Lr_data.print_matlab("Lr_data_fm_4.txt");
   Sr_data.print_matlab("Sr_data_fm_4.txt");
   D_data.print_matlab("Dr_data_fm_4.txt");
-
-//
-//  SP_matrix d_Lr_snapshots;
-//  SP_matrix d_Sr_snapshots;
-//  SP_matrix d_Src_snapshots;
-//
-//  d_Lr_snapshots = new callow::MatrixDense(1600, 2);
-//  d_Sr_snapshots = new callow::MatrixDense(1600, 2);
-//  d_Src_snapshots = new callow::MatrixDense(1600, 2);
-
-
-  //get initial state
-
-//  EigenvalueManager<_2D> manager(inp, mat, mesh);
-//  manager.solve();
-//  State::SP_state ic = manager.state();
-//  mat->set_eigenvalue(ic->eigenvalue());
-//  mat->update(0, 0, 1, false);
-//
-//
-//  // Normalize state.
-//  double F = 0;
-//
-//  vec_int matmap = mesh->mesh_map("MATERIAL");
-//  for (int i = 0; i < mesh->number_cells(); ++i)
-//  {
-//    int m = matmap[i];
-//    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0)+
-//         (ic->phi(1)[i]) * mat->sigma_f(m, 1);
-//  }
-//
-//
-//  ic->scale(1.0/F);
-//  time_t begin, end;
-//  time(&begin);
-//
-//  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, true);
-//
-//  R.Solve(ic);
-//
-//  time(&end);
-//
-//  SP_matrix Lr_snapshots;
-//  Lr_snapshots = R.Lr_snapshots();
-//  Lr_snapshots->print_matlab("twigl_core_Lr_snapshots.txt");
-//
-//  SP_matrix Sr_snapshots;
-//  Sr_snapshots = R.Sr_snapshots();
-//  Sr_snapshots->print_matlab("twigl_core_Sr_snapshots.txt");
-//
-//  SP_matrix Src_snapshots;
-//  Src_snapshots = R.Src_snapshots();
-//  Src_snapshots->print_matlab("twigl_core_Src_snapshots.txt");
-//
-//
-//  time_t elapsed = end - begin;
-//  std::cout << "elapsed = " << elapsed << "\n";
-//  printf("%1.14f", elapsed);
 
  return 0;
 }
