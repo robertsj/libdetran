@@ -455,7 +455,7 @@ void TransientSolver<D>::step(int step_no, double t)
     (*d_x0)[i] = (*d_sol_r)[i];
   }
 
-  d_sol_r->scale(0.0);
+  //d_sol_r->scale(0.0);
 
   d_solver->solve(*d_sol0_r, *d_sol_r);
 
