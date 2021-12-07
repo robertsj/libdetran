@@ -235,8 +235,8 @@ InputDB::SP_input get_input()
 	inp->put<int>("outer_print_level",        0);
 	// inner gmres parameters
 	InputDB::SP_input db(new InputDB("inner_solver_db"));
-	db->put<double>("linear_solver_atol",                 1e-12);
-	db->put<double>("linear_solver_rtol",                 1e-12);
+	db->put<double>("linear_solver_atol",                 1e-9);
+	db->put<double>("linear_solver_rtol",                 1e-9);
 	db->put<string>("linear_solver_type",                 "gmres");
 	db->put<string>("pc_type",                            "petsc_pc");
 	db->put<string>("petsc_pc_type",                      "lu");
@@ -377,10 +377,10 @@ int test_LRA_core_ROM(int argc, char *argv[])
   {
     if (inp->get<std::string>("equation") != "diffusion")
 	{
-      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=50_01";
-      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30_01";
-      XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=20_01";
-	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=20_01";
+      flux_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_flux_basis_fm_2_r=50_001";
+      precursors_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_prec_basis_fm_2_r=30_001";
+      XS_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_cross_section_basis_fm_2_r=15_001";
+	  temperature_basis = "./../../../source/src/solvers/test/rom_basis/lra_core_temperature_basis_fm_2_r=15_001";
 	}
 
 	else
@@ -502,19 +502,19 @@ int test_LRA_core_ROM(int argc, char *argv[])
 
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("lra_core_flux_rom_dd_001_fm=2_r=50_coarse_basis.txt");
+  flux->print_matlab("lra_core_flux_rom_dd_001_fm=2_r=50_fine_basis.txt");
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("lra_core_power_rom_dd_001_fm=2_r=50_coarse_basis.txt");
+  power->print_matlab("lra_core_power_rom_dd_001_fm=2_r=50_fine_basis.txt");
 
   SP_matrix spatial_power;
   spatial_power = R.spatial_power();
-  spatial_power->print_matlab("lra_core_spatial_rom_dd_001_fm=2_r=50_coarse_basis.txt");
+  spatial_power->print_matlab("lra_core_spatial_power_rom_dd_001_fm=2_r=50_fine_basis.txt");
 
   SP_matrix T;
   T = R.Temperature();
-  T->print_matlab("lra_core_Temperature_rom_dd_001_fm=2_r=50_coarse_basis.txt");
+  T->print_matlab("lra_core_Temperature_rom_dd_001_fm=2_r=50_fine_basis.txt");
 
   R.Residual()->print_matlab("LRA_residual.txt");
   return 0;
