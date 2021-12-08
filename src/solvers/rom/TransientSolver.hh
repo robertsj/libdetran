@@ -74,7 +74,7 @@ public:
   typedef typename Operator_S::SP_operator          SP_operator;
 
 
-  TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis, bool interpolaton);
+  TransientSolver(SP_input inp, SP_mesh mesh, SP_material material, SP_matrix flux_basis, SP_matrix precursors_basis);
 
   void Solve(SP_state initial_state);
 
@@ -298,8 +298,6 @@ private:
   SP_matrix multiphysics_basis;
 
   SP_matrix XS;
-
-  bool d_interp;
 
   double** mgsr;
 

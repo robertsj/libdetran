@@ -488,7 +488,7 @@ int test_LRA_core_ROM(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
   R.set_multiphysics(mat_lra->physics(),
                      detran_user::update_T_rhs<_2D>,

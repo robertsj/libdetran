@@ -501,7 +501,7 @@ int test_TWIGL_ROM(int argc, char *argv[])
   time_t begin, end;
   time(&begin);
 
-  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
   R.Solve(ic);
 
@@ -593,7 +593,7 @@ int test_TWIGL_DEIM(int argc, char *argv[])
 
   time_t begin, end;
   time(&begin);
-  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p, false);
+  TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
   R.set_DEIM(basis_deim);
   R.Solve(ic);
   time(&end);

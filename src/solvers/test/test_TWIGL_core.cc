@@ -356,8 +356,8 @@ InputDB::SP_input get_input()
 
   // inner gmres parameters
   InputDB::SP_input db(new InputDB("inner_solver_db"));
-  //db->put<double>("linear_solver_atol",                 1e-13);
-  //db->put<double>("linear_solver_rtol",                 1e-13);
+  db->put<double>("linear_solver_atol",                 1e-13);
+  db->put<double>("linear_solver_rtol",                 1e-13);
   db->put<string>("linear_solver_type",                 "petsc");
   db->put<string>("pc_type",                            "petsc_pc");
   db->put<string>("petsc_pc_type",                      "lu");
@@ -551,7 +551,7 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   time(&begin);
 
-  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p, false);
+  TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
   // files containing the interpolation points
   const char* mgs_projection = "Lr_fm_4_r=20.txt";
@@ -573,9 +573,9 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_fname = "twigl_core_flux_rom_fm=4_petsc_8.txt";
-    power_fname = "twigl_core_power_rom_fm=4_petsc=8.txt";
-    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4.txt";
+    flux_fname = "twigl_core_flux_rom_dd";
+    power_fname = "twigl_core_power_rom_dd";
+    spatial_power_fname = "twigl_core_spatial_power_dd";
   }
 
   else
