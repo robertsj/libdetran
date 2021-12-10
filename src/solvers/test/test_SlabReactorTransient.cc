@@ -8,6 +8,7 @@
 #define TEST_LIST  \
     FUNC(test_SlabReactor)\
 	FUNC(test_SlabReactor_ROM)\
+	FUNC(get_1D_core_projections)
 
 
 #include "TestDriver.hh"
@@ -19,19 +20,30 @@
 #include "kinetics/TimeDependentMaterial.hh"
 #include "SlabReactor_fixture.hh"
 #include "callow/matrix/MatrixDense.hh"
-
+#include "TransientSolver.hh"
+#include "ROMBasis.hh"
 
 using namespace detran_test;
 using namespace detran;
 using namespace detran_material;
+using namespace detran_external_source;
 using namespace detran_geometry;
 using namespace detran_utilities;
 using namespace std;
 using std::cout;
 using std::endl;
 
+
 typedef callow::MatrixDense::SP_matrix        SP_matrix;
+typedef callow::MatrixBase::SP_matrix        SP_matrix_Base;
 typedef callow::Vector::SP_vector             SP_vector;
+typedef typename Eigensolver<_1D>::Fixed_T          Fixed_T;
+typedef typename Fixed_T::SP_manager              SP_mg_solver;
+typedef MGSweepOperator<_1D>                        Operator_S;
+typedef typename Operator_S::SP_operator          SP_operator;
+typedef EnergyDependentEigenLHS<_1D>                LHS_Operator_T;
+typedef MGTransportOperator<_1D>                    RHS_Operator_T;
+typedef MGTransportSolver<_1D> MGS;
 
 InputDB::SP_input get_input()
 {
@@ -42,8 +54,8 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
-  inp->put<double>("ts_final_time",              60);
-  inp->put<double>("ts_step_size",                0.01);
+  inp->put<double>("ts_final_time",              6);
+  inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_steps",                   10000);
   inp->put<int>("ts_output",                      0);
   inp->put<int>("ts_monitor_level",               1);
@@ -149,7 +161,7 @@ int test_SlabReactor(int argc, char *argv[])
 
   bool transport = false;
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
-  TS_1D::SP_material mat(new SlabMaterial(mesh, transport, 1));
+  TS_1D::SP_material mat(new SlabMaterial(mesh, transport, 2));
 
 
   //-------------------------------------------------------------------------//
@@ -209,8 +221,37 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   bool transport = false;
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
-  TS_1D::SP_material mat(new SlabMaterial(mesh, transport, 1));
+  TS_1D::SP_material mat(new SlabMaterial(mesh, transport, 2));
 
+  int r = 10;
+  int n = mesh->number_cells();
+
+  const char* temperature_basis;
+  const char* flux_basis;
+  const char* precursors_basis;
+  const char* XS_basis;
+
+  flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd";
+  precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
+  XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd";
+  temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd";
+
+
+  SP_matrix basis_T;
+  basis_T = new callow::MatrixDense(n, r);
+  ROMBasis::GetBasis(temperature_basis, basis_T);
+
+  SP_matrix basis_f;
+  basis_f = new callow::MatrixDense(n*2, 2*r);
+  ROMBasis::GetBasis(flux_basis, basis_f);
+
+  SP_matrix basis_p;
+  basis_p = new callow::MatrixDense(n*8, r);
+  ROMBasis::GetBasis(precursors_basis, basis_p);
+
+  SP_matrix basis_XS;
+  basis_XS = new callow::MatrixDense(n, r);
+  ROMBasis::GetBasis(XS_basis, basis_XS);
 
   //-------------------------------------------------------------------------//
   // STEADY STATE
@@ -238,19 +279,67 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   printf(" %1.16f", ic->eigenvalue());
 
   // transient
+
+  detran_utilities::SP<SlabMaterial> mat_slab;
+
+  mat_slab = mat;
+  mat_slab->set_ROM(basis_T);
+  mat_slab->set_DEIM(basis_XS);
+
+  //-------------------------------------------------------------------------//
+  // Transient
+  //-------------------------------------------------------------------------//
+
+  bool interpolate = false;
+
+  const char* flux_fname;
+  const char* power_fname;
+
   time_t begin, end;
   time(&begin);
   TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
-  R.set_DEIM(basis_deim);
+
+  R.set_multiphysics( mat_slab->physics(),
+                      update_T_rhs,
+  					  basis_T,
+                      (void *) mat_slab.bp());
+
+
+  // Reduced material interpolation
+
+  if (interpolate)
+  {
+    // files containing the interpolation points
+    const char* mgs_projection = "1D_Lr_r=10.txt";
+    const char* sweep_projection = "1D_Sr_r=10.txt";
+    const char* delayedSweep_projection = "1D_Src_r=10.txt";
+    flux_fname = "1D_flux_interpolated.txt";
+    power_fname = "1D_power_interpolated.txt";
+
+    int no = 3001;
+    double I[3001];
+    for (int i = 0; i < 3001; ++i) I[i] = 0.001*i*2;
+
+    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+  }
+
+  else
+  {
+    flux_fname = "1D_flux_rom.txt";
+	power_fname = "1D_power_rom.txt";
+  }
+
   R.Solve(ic);
   time(&end);
+
+  // get solution matrices
   SP_matrix flux;
   flux = R.flux();
-  flux->print_matlab("twigl_flux_deim.txt");
+  flux->print_matlab(flux_fname);
 
   SP_vector power;
   power = R.power();
-  power->print_matlab("twigl_power_deim.txt");
+  power->print_matlab(power_fname);
 
   time_t elapsed = end - begin;
   std::cout << "elapsed = " << elapsed << "\n";
@@ -258,3 +347,135 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
 return 0;
 }
+
+//---------------------------------------------------------------------------//
+
+
+int get_1D_core_projections(int argc, char *argv[])
+{
+  typedef TimeStepper<_1D> TS_2D;
+
+  InputDB::SP_input inp = get_input();
+
+  int fm = 3;
+  TS_2D::SP_mesh mesh = get_mesh(fm);
+
+  bool transport = false;
+
+  if (inp->get<std::string>("equation") != "diffusion") transport = true;
+     TS_2D::SP_material mat(new SlabMaterial(mesh, transport, 2));
+
+
+  detran_utilities::SP<SlabMaterial> mat_slab;
+  mat_slab = mat;
+
+  //-------------------------------------------------------------------------//
+  // Load basis
+  //-------------------------------------------------------------------------//
+  const char*  flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd";
+  const char*  precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
+
+  int n = mesh->number_cells();
+  int rf = 10;
+  int rc = 10;
+
+  SP_matrix basis_f;
+  basis_f = new callow::MatrixDense(n*2, 2*rf);
+  ROMBasis::GetBasis(flux_basis, basis_f);
+
+  SP_matrix basis_p;
+  basis_p = new callow::MatrixDense(n*8, rc);
+  ROMBasis::GetBasis(precursors_basis, basis_p);
+
+  //-------------------------------------------------------------------------//
+  // Interpolating matrices
+  //-------------------------------------------------------------------------//
+
+  int no = 3001;
+  double dt = 0.001;
+
+  // load XS snapshots
+  double** xs_data = 0;
+   xs_data =  new double* [no];
+
+   std::ifstream input("1D_XS_snapshots.txt");
+   for (int i = 0; i < no; i++)
+   {
+	 xs_data[i] = new double[n];
+	 for (int j=0; j <n; j++)
+	 {
+	   input >> xs_data[i][j];
+	 }
+   }
+
+  //-----------------------------------------------------------------------//
+
+  callow::MatrixDense Lr_data(rf*2*rf*2, no);
+  callow::MatrixDense Sr_data(rf*2*rf*2, no);
+  callow::MatrixDense D_data(rf*2*rc, no);
+
+  for (int i=0; i<no; i++)
+  {
+    double t = 2*i*dt;
+    // modify the fast cross-section
+    mat_slab->set_interpolation(xs_data[i]);
+
+    mat->update(t, dt, 1, true);
+	SP_mg_solver mg_solver;
+	mg_solver = new FixedSourceManager<_1D>(inp, mat, mesh, true, true);
+	mg_solver->setup();
+	mg_solver->set_solver();
+
+	typename RHS_Operator_T::SP_operator L;
+	MGSolverGMRES<_1D>* mgs =
+	dynamic_cast<MGSolverGMRES<_1D>*>(&(*mg_solver->solver()));
+	Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
+
+	SP_matrix_Base dL; //mg transport operator
+	SP_matrix_Base dS; // sweep operator
+
+	SP_matrix Dr; //
+	SP_matrix Sr;
+	SP_matrix Lr;
+
+	Sr = new callow::MatrixDense(rf*2, rf*2);
+	Lr = new callow::MatrixDense(rf*2, rf*2);
+	Dr = new callow::MatrixDense(rc, rf*2);
+
+	// Transport operator
+	L = mgs->get_operator();
+	L->sweeper()->set_update_boundary(false);
+	dL = L;
+
+	// MGSweep operator
+	dS = new Operator_S(mg_solver->state(),
+						mg_solver->boundary(),
+						mgs->sweeper(),
+						mgs->sweepsource(),
+						0, false);
+
+	OperatorProjection Projector(1);
+
+	Projector.SetOperators(dL, basis_f);
+	Projector.Project(Lr);
+
+	Projector.SetOperators(dS, basis_f);
+	Projector.Project(Sr);
+
+	KineticMatrices<_1D> K(inp, mesh, mat, basis_f, basis_p);
+	Dr = K.delayed_production(dS);
+
+	Lr_data.insert_col(i, Lr->values());
+	Sr_data.insert_col(i, Sr->values());
+	D_data.insert_col(i, Dr->values());
+
+	if (i == 0) L->compute_explicit("L0");
+	if (i == 1) L->compute_explicit("L1");
+	if (i == 2) L->compute_explicit("L2");
+  }
+
+  Lr_data.print_matlab("1D_Lr_data_fm_3.txt");
+  Sr_data.print_matlab("1D_Sr_data_fm_3.txt");
+  D_data.print_matlab("1D_Dr_data_fm_3.txt");
+
+ }

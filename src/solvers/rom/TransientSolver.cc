@@ -728,7 +728,7 @@ set_multiphysics(SP_multiphysics ic,
 //----------------------------------------------------------------------------//
 template <class D>
 void TransientSolver<D>::
-update_multiphysics(const double t, const double dt, const size_t order,  vec_matrix Temp_State_basis)
+update_multiphysics(const double t, const double dt, const int order,  vec_matrix Temp_State_basis)
 {
   // Update the right hand side.  The result is placed into
   // the working vector d_multiphysics

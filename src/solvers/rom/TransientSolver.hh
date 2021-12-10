@@ -261,7 +261,7 @@ private:
 
   double d_tolerance;
   /// Maximum nonlinear iterations
-  size_t d_maximum_iterations;
+  int d_maximum_iterations;
 
   std::string d_equation;
   // MG sweep operator
@@ -316,7 +316,7 @@ private:
   /// DEIM online stage
   void DEIM_online();
   /// update multiphysics at time step
-  void update_multiphysics(const double t, const double dt, const size_t order, vec_matrix);
+  void update_multiphysics(const double t, const double dt, const int order, vec_matrix);
   /// check flux convergence at each iteration
   bool check_convergence();
 
