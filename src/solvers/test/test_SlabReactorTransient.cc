@@ -61,7 +61,7 @@ InputDB::SP_input get_input()
   inp->put<int>("ts_monitor_level",               1);
   inp->put<int>("ts_no_extrapolation",            0);
   inp->put<int>("ts_max_iters",             1000);
-  inp->put<double>("ts_tolerance",          1.0e-8);
+  inp->put<double>("ts_tolerance",          1.0e-12);
   inp->put<string>("eigen_solver",                "arnoldi");
   inp->put<string>("outer_solver",                 "GMRES");
   inp->put<int>("outer_krylov_group_cutoff",      0);
@@ -414,6 +414,8 @@ int get_1D_core_projections(int argc, char *argv[])
   callow::MatrixDense Sr_data(rf*2*rf*2, no);
   callow::MatrixDense D_data(rf*2*rc, no);
 
+  time_t begin, end;
+    time(&begin);
   for (int i=0; i<no; i++)
   {
     double t = 2*i*dt;
@@ -477,5 +479,11 @@ int get_1D_core_projections(int argc, char *argv[])
   Lr_data.print_matlab("1D_Lr_data_fm_3.txt");
   Sr_data.print_matlab("1D_Sr_data_fm_3.txt");
   D_data.print_matlab("1D_Dr_data_fm_3.txt");
+
+  time(&end);
+
+  time_t elapsed = end - begin;
+  std::cout << "elapsed = " << elapsed << "\n";
+  printf("%1.14f", elapsed);
 
  }

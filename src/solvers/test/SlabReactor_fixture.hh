@@ -170,21 +170,21 @@ class SlabMaterial: public TimeDependentMaterial
 
       if (m == 0 || m ==1 )
       {
-        set_sigma_t(i, 0, xs_t[m][0]+B*diff_coeff[m][0]);
-        set_sigma_t(i, 1, xs_t[m][1]+B*diff_coeff[m][1]);
+        set_sigma_t(i, 0, xs_t[m][0]);
+        set_sigma_t(i, 1, xs_t[m][1]);
       }
       // set absorption cross section in control rod cells
      // this is the one that moves
       else if (m == 2)
      {
-       set_sigma_t(i, 0, xs_t[m][0]+B*diff_coeff[m][0]);
-       set_sigma_t(i, 1,  xt_perturbed(t)+B*diff_coeff[m][1]);
+       set_sigma_t(i, 0, xs_t[m][0]);
+       set_sigma_t(i, 1, xt_perturbed(t));
      }
      // this one stays in this position
      else if (m == 3)
      {
-       set_sigma_t(i, 0, xs_t[m][0]+B*diff_coeff[m][0]);
-       set_sigma_t(i, 1, compute_xs_t(0.25)+B*diff_coeff[m][1]);
+       set_sigma_t(i, 0, xs_t[m][0]);
+       set_sigma_t(i, 1, compute_xs_t(0.25));
      }
 
      for (int p=0; p < 8; p++)
@@ -236,7 +236,7 @@ class SlabMaterial: public TimeDependentMaterial
   	      v += (*U_T)(cell, j)*T[j];
   	    }
 
-        (*d_T_deim)[i] = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(v) - std::sqrt(300.0))) + B * diff_coeff[m][0];
+        (*d_T_deim)[i] = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(v) - std::sqrt(300.0)));
       }
 
   	  d_c_deim = new callow::Vector(r, 0.0);
@@ -253,8 +253,8 @@ class SlabMaterial: public TimeDependentMaterial
       if (m == 2) //  material of the control that moves
       {
         sigma_t2 = xt_perturbed(t);
-        set_sigma_t(i, 1, sigma_t2 +  B * diff_coeff[m][1]);
-        set_sigma_a(i, 1, sigma_t2-xs_s[3][1][1] +  B * diff_coeff[m][1]); //adjust the absorption XS
+        set_sigma_t(i, 1, sigma_t2 );
+        set_sigma_a(i, 1, sigma_t2-xs_s[3][1][1]); //adjust the absorption XS
       }
 
       // update the FAST cross section
@@ -275,13 +275,13 @@ class SlabMaterial: public TimeDependentMaterial
     	{
     	  if (m ==1) set_sigma_t(i, 0, xs_t[m][0]);
     	  if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-    	  set_sigma_a(i, 0, sigma_a1 + B*diff_coeff[m][0]);
+    	  set_sigma_a(i, 0, sigma_a1 );
     	}
     	else
     	{
     	  if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
     	  if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-    	  set_sigma_a(i, 0, sigma_a1 + B*diff_coeff[m][0]);
+    	  set_sigma_a(i, 0, sigma_a1);
         }
       }
 
@@ -303,19 +303,17 @@ class SlabMaterial: public TimeDependentMaterial
 
           if (d_transport)
           {
-            if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1 +  B * diff_coeff[m][0]);
-            if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1 +  B * diff_coeff[m][0]);
+            if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+            if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
             set_sigma_a(i, 0, sigma_a1);
           }
         }
 
         else
         {
-//          if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
-//          if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-          set_sigma_t(i, 0, xs_t[m][0] + B * diff_coeff[m][0]         );
+          set_sigma_t(i, 0, xs_t[m][0]);
 
-          set_sigma_a(i, 0, xs_a[m][0] +  B * diff_coeff[m][0]);
+          set_sigma_a(i, 0, xs_a[m][0]);
         }
       }
     // chi and fission
