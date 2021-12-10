@@ -161,4 +161,5 @@ ADD_EXECUTABLE(test_SlabReactor       	 test_SlabReactorTransient.cc)
 TARGET_LINK_LIBRARIES(test_SlabReactor   solvers)
 ADD_TEST(test_SlabReactor                test_SlabReactor 0)
 ADD_TEST(test_SlabReactor                test_SlabReactor_ROM 1)
+ADD_TEST(test_SlabReactor                get_1D_core_projections  2)
 
