@@ -45,17 +45,17 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
   d_phi0_r = new callow::Vector(d_rf, 0.0);
   d_P0_r = new callow::Vector (d_rc, 0.0);
 
-  d_A = new callow::MatrixDense(d_rf + d_rc, d_rf+d_rc);
+  d_A = new callow::MatrixDense(d_rf+d_rc, d_rf+d_rc);
 
   // long vector of flux and precursors
-  d_sols = new callow::MatrixDense(d_rf + d_rc, d_number_steps+1);
+  d_sols = new callow::MatrixDense(d_rf+d_rc, d_number_steps+1);
 
   // long vector of reduced flux and precursors
   d_sol_r = new callow::Vector(d_rf+d_rc, 0.0);
 
   d_x0 = new callow::Vector(d_rf, 0.0);
 
-  d_sol0_r = new callow::Vector(d_rf + d_rc, 0.0);
+  d_sol0_r = new callow::Vector(d_rf+d_rc, 0.0);
 
   if (d_inp->check("rom_solver_db"))
   {
@@ -77,6 +77,7 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
 
   if (d_equation == "dd")
   {
+	// to get the transport and sweep operator
     d_inp->put<std::string>("outer_solver", "GMRES");
 	d_inp->put<int>("outer_krylov_group_cutoff", 0);
     d_inp->put<std::string>("eigen_solver", "GD");
@@ -91,6 +92,7 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
   // matrix of the spatail power
   d_spatial_power = new callow::MatrixDense(d_num_cells, d_number_steps+1);
 
+  // temporary to store the cross section in case there is feedback
   XS = new callow::MatrixDense(d_num_cells, d_number_steps+1);
 
   d_Residual = new callow::Vector(d_number_steps+1, 0.0);
@@ -143,6 +145,7 @@ void TransientSolver<D>::ProjectInitial()
   // project initial precursors
   d_precursors_basis->multiply_transpose(*d_P, *d_P0_r);
 
+  d_phi->print_matlab("1D_fom_flux0.txt");
 
   /// compute the RHS of the step 1
   Vector b(d_rf, 0.0);
@@ -166,12 +169,12 @@ void TransientSolver<D>::ProjectInitial()
     {
       for (int i=0; i<rg; i++)
  	  {
- 	    b2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+ 	    x2[i+g*rg] = (*d_phi0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
  	  }
     }
-    d_US->multiply(b2, x2);
+    d_US->multiply(x2, b2);
 
-    for (int i=0; i<d_rf; i++) (*d_sol0_r)(i) = x2[i] + b[i];
+    for (int i=0; i<d_rf; i++) (*d_sol0_r)(i) = b2[i] + b[i];
   }
 
   else

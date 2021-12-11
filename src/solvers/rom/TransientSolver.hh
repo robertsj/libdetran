@@ -119,6 +119,7 @@ public:
     return d_Src_snapshots;
   }
 
+  /// function to read array from a text file
   double** get_data(const char* fname, unsigned m, unsigned n)
   {
     double** data = 0;
