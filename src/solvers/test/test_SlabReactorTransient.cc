@@ -22,6 +22,7 @@
 #include "callow/matrix/MatrixDense.hh"
 #include "TransientSolver.hh"
 #include "ROMBasis.hh"
+#include "solvers/rom/ROMSolver.hh"
 
 using namespace detran_test;
 using namespace detran;
@@ -74,13 +75,15 @@ InputDB::SP_input get_input()
 
   inp->put<int>("inner_print_level",        0);
   inp->put<int>("outer_print_level",        1);
+  inp->put<string>("pc_type",                            "lu");
+  //inp->put<string>("petsc_pc_type",                      "lu");
   // inner gmres parameters
   InputDB::SP_input db(new InputDB("inner_solver_db"));
-  db->put<double>("linear_solver_atol",                 1e-16);
-  db->put<double>("linear_solver_rtol",                 1e-15);
+  //db->put<double>("linear_solver_atol",                 1e-16);
+  //db->put<double>("linear_solver_rtol",                 1e-15);
   db->put<string>("linear_solver_type",                 "gmres");
-  db->put<string>("pc_type",                            "petsc_pc");
-  db->put<string>("petsc_pc_type",                      "lu");
+  db->put<string>("pc_type",                            "lu");
+  //db->put<string>("petsc_pc_type",                      "lu");
   db->put<int>("linear_solver_maxit",                   2000);
   db->put<int>("linear_solver_gmres_restart",           30);
   db->put<int>("linear_solver_monitor_level",           0);
@@ -96,8 +99,8 @@ InputDB::SP_input get_input()
   inp->put<int>("linear_solver_monitor_diverge", 0);
   if (inp->get<std::string>("equation") != "diffusion")
   {
-    inp->put<int>("ts_discrete",              1);
-    inp->put<int>("store_angular_flux",       1);
+    inp->put<int>("ts_discrete",              0);
+    inp->put<int>("store_angular_flux",       0);
   }
 
 return inp;
@@ -260,23 +263,21 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   EigenvalueManager<_1D> manager(inp, mat, mesh);
   manager.solve();
   State::SP_state ic = manager.state();
-  mat->set_eigenvalue(ic->eigenvalue());
-  mat->update(0, 0, 1, false);
+  printf("%1.12f", ic->eigenvalue());
 
-  vec_int matmap = mesh->mesh_map("MATERIAL");
+  //-------------------------------------------------------------------------//
+  // STEADY STATE ROM
+  //-------------------------------------------------------------------------//
 
-  // Normalize state.
-  double F = 0;
-  for (int i = 0; i < mesh->number_cells(); ++i)
-  {
-    int m = matmap[i];
-    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
-          (ic->phi(1)[i]) * mat->sigma_f(m, 1);
-  }
+   ROMSolver<_1D> ROM(inp, mesh, mat);
+   SP_vector  ROM_flux;
+   ROM_flux = new callow::Vector(2*n, 0.0);
+   ROM.Solve( basis_f, ROM_flux);
+   double keff_rom = ROM.keff();
 
-  ic->scale(1.0/F);
+   std::cout << keff_rom << "\n";
 
-  printf(" %1.16f", ic->eigenvalue());
+   printf("%1.12f", keff_rom) ;
 
   // transient
 
@@ -285,6 +286,73 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   mat_slab = mat;
   mat_slab->set_ROM(basis_T);
   mat_slab->set_DEIM(basis_XS);
+
+  // error and testing
+  callow::Vector phi0_fom(n, 0.0);
+  callow::Vector phi1_fom(n, 0.0);
+
+  callow::Vector phi0_rom(n, 0.0);
+  callow::Vector phi1_rom(n, 0.0);
+
+
+  for (int i = 0; i < n; ++i)
+  {
+    phi0_fom[i] = manager.state()->phi(0)[i];
+    phi1_fom[i] = manager.state()->phi(1)[i];
+    phi0_rom[i] = (*ROM_flux)[i];
+    phi1_rom[i] = (*ROM_flux)[i + n];
+  }
+
+  vec_dbl error1 (n, 0);
+  vec_dbl error2 (n, 0);
+
+  for (int i = 0; i < n; ++i)
+  {
+    error1[i] = phi0_fom[i]/phi0_fom.norm() + phi0_rom[i]/phi0_rom.norm();
+
+    error2[i] = phi1_fom[i]/phi1_fom.norm() + phi1_rom[i]/phi1_rom.norm();
+  }
+
+  std::cout << "The error in group 1 is " << detran_utilities::norm(error1, "L2") << "\n";
+  std::cout << "The error in group 2 is " << detran_utilities::norm(error2, "L2") << "\n";
+  std::cout << "The absolute error in the eigenvalue  " << (keff_rom - ic->eigenvalue())*1E5 << "\n";
+
+
+  ROM_flux->print_matlab("1D_rom_flux0.txt");
+
+
+  ///
+
+  mat->set_eigenvalue(ic->eigenvalue());
+  mat->update(0, 0, 1, false);
+
+  vec_int matmap = mesh->mesh_map("MATERIAL");
+
+  // Normalize state.
+  double F = 0;
+
+//  for (int i = 0; i < mesh->number_cells(); ++i)
+//  {
+//    int m = matmap[i];
+//    ic->phi(0)[i] = phi0_rom[i];
+//    ic->phi(1)[i] = phi1_rom[i];
+//
+//    std::cout << i << " " << ic->phi(0)[i] << " " << phi0_rom[i] << "\n";
+//
+////    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
+////		(ic->phi(1)[i]) * mat->sigma_f(m, 1);
+//  }
+
+  for (int i = 0; i < mesh->number_cells(); ++i)
+  {
+    int m = matmap[i];
+    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
+          (ic->phi(1)[i]) * mat->sigma_f(m, 1);
+
+
+  }
+
+  ic->scale(1.0/F);
 
   //-------------------------------------------------------------------------//
   // Transient
