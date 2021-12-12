@@ -272,78 +272,19 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   ROMBasis::GetBasis(XS_basis, basis_XS);
 
   //-------------------------------------------------------------------------//
-  // STEADY STATE
+  // STEADY STATE ROM
   //-------------------------------------------------------------------------//
 
   EigenvalueManager<_1D> manager(inp, mat, mesh);
   manager.solve();
   State::SP_state ic = manager.state();
-  printf("%1.12f", ic->eigenvalue());
-
-  //-------------------------------------------------------------------------//
-  // STEADY STATE ROM
-  //-------------------------------------------------------------------------//
-
-   ROMSolver<_1D> ROM(inp, mesh, mat);
-   SP_vector  ROM_flux;
-   ROM_flux = new callow::Vector(2*n, 0.0);
-   ROM.Solve( basis_f, ROM_flux);
-   double keff_rom = ROM.keff();
-
-   std::cout << keff_rom << "\n";
-
-   printf("%1.12f", keff_rom) ;
-
-  // transient
-
-  detran_utilities::SP<SlabMaterial> mat_slab;
-
-  mat_slab = mat;
-  mat_slab->set_ROM(basis_T);
-  mat_slab->set_DEIM(basis_XS);
-
-  // error and testing
-  callow::Vector phi0_fom(n, 0.0);
-  callow::Vector phi1_fom(n, 0.0);
-
-  callow::Vector phi0_rom(n, 0.0);
-  callow::Vector phi1_rom(n, 0.0);
-
-
-  for (int i = 0; i < n; ++i)
-  {
-    phi0_fom[i] = manager.state()->phi(0)[i];
-    phi1_fom[i] = manager.state()->phi(1)[i];
-    phi0_rom[i] = (*ROM_flux)[i];
-    phi1_rom[i] = (*ROM_flux)[i + n];
-  }
-
-  vec_dbl error1 (n, 0);
-  vec_dbl error2 (n, 0);
-
-  for (int i = 0; i < n; ++i)
-  {
-    error1[i] = phi0_fom[i]/phi0_fom.norm() + phi0_rom[i]/phi0_rom.norm();
-
-    error2[i] = phi1_fom[i]/phi1_fom.norm() + phi1_rom[i]/phi1_rom.norm();
-  }
-
-  std::cout << "The error in group 1 is " << detran_utilities::norm(error1, "L2") << "\n";
-  std::cout << "The error in group 2 is " << detran_utilities::norm(error2, "L2") << "\n";
-  std::cout << "The absolute error in the eigenvalue  " << (keff_rom - ic->eigenvalue())*1E5 << "\n";
-
-
-  ROM_flux->print_matlab("1D_rom_flux0.txt");
-
-
-  ///
-
   mat->set_eigenvalue(ic->eigenvalue());
   mat->update(0, 0, 1, false);
 
+  // Normalize state.
+
   vec_int matmap = mesh->mesh_map("MATERIAL");
 
-  // Normalize state.
   double F = 0;
 
   for (int i = 0; i < mesh->number_cells(); ++i)
@@ -353,8 +294,16 @@ int test_SlabReactor_ROM(int argc, char *argv[])
           (ic->phi(1)[i]) * mat->sigma_f(m, 1);
   }
 
+ std::cout << "F = " << F << "\n";
+
   F *= KAPPA / 50;
   ic->scale(1.0e-6/F);
+
+  detran_utilities::SP<SlabMaterial> mat_slab;
+
+  mat_slab = mat;
+  mat_slab->set_ROM(basis_T);
+  mat_slab->set_DEIM(basis_XS);
 
   //-------------------------------------------------------------------------//
   // Transient
