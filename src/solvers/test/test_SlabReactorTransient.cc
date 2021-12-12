@@ -75,24 +75,38 @@ InputDB::SP_input get_input()
 
   inp->put<int>("inner_print_level",        0);
   inp->put<int>("outer_print_level",        1);
-  inp->put<string>("pc_type",                            "lu");
+  //inp->put<string>("pc_type",                            "petsc-pc");
   //inp->put<string>("petsc_pc_type",                      "lu");
   // inner gmres parameters
+
   InputDB::SP_input db(new InputDB("inner_solver_db"));
   //db->put<double>("linear_solver_atol",                 1e-16);
   //db->put<double>("linear_solver_rtol",                 1e-15);
-  db->put<string>("linear_solver_type",                 "gmres");
-  db->put<string>("pc_type",                            "lu");
-  //db->put<string>("petsc_pc_type",                      "lu");
+  db->put<string>("linear_solver_type",                 "petsc");
+  db->put<string>("pc_type",                            "ilu0");
+  //db->put<string>("petsc_pc_type",                      "ilu");
   db->put<int>("linear_solver_maxit",                   2000);
   db->put<int>("linear_solver_gmres_restart",           30);
   db->put<int>("linear_solver_monitor_level",           0);
   db->put<string>("eigen_solver_type",                  "slepc");
   db->put<double>("eigen_solver_tol",                   1e-15);
+
+   InputDB::SP_input ROM_db(new InputDB("ROM_db"));
+  //db->put<double>("linear_solver_atol",                 1e-16);
+  //db->put<double>("linear_solver_rtol",                 1e-15);
+  db->put<string>("linear_solver_type",                 "petsc");
+  db->put<string>("pc_type",                            "petsc-pc");
+  db->put<string>("petsc_pc_type",                      "lu");
+  db->put<int>("linear_solver_maxit",                   2000);
+  db->put<int>("linear_solver_gmres_restart",           30);
+  db->put<int>("linear_solver_monitor_level",           0);
+  db->put<string>("eigen_solver_type",                  "slepc");
+  db->put<double>("eigen_solver_tol",                   1e-15);
+
   inp->put<InputDB::SP_input>("inner_solver_db",        db);
   inp->put<InputDB::SP_input>("outer_solver_db",        db);
   inp->put<InputDB::SP_input>("eigen_solver_db",        db);
-  inp->put<InputDB::SP_input>("rom_solver_db",          db);
+  inp->put<InputDB::SP_input>("rom_solver_db",          ROM_db);
   inp->put<int>("compute_boundary_flux",                1);
   inp->put<int>("linear_solver_maxit",   1000);
   inp->put<int>("linear_solver_monitor_level", 0);
@@ -188,7 +202,8 @@ int test_SlabReactor(int argc, char *argv[])
           (ic->phi(1)[i]) * mat->sigma_f(m, 1);
   }
 
-  ic->scale(1.0/F);
+  F *= KAPPA / 50;
+  ic->scale(1.0e-6/F);
 
   printf(" %1.16f", ic->eigenvalue());
 

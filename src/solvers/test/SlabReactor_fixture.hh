@@ -352,7 +352,7 @@ class SlabMaterial: public TimeDependentMaterial
 
     if (d_perturbation == 2) // prompt super critical (Ye's problem)
     {
-      c = 0.15/2; //control was drawn 15% out in 2 sec
+      c = 0.52/2; //control was drawn 15% out in 2 sec
 
       if (2.0 <= time && time <= 4.0)
       {
