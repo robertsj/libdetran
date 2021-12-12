@@ -346,28 +346,15 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   // Normalize state.
   double F = 0;
 
-//  for (int i = 0; i < mesh->number_cells(); ++i)
-//  {
-//    int m = matmap[i];
-//    ic->phi(0)[i] = phi0_rom[i];
-//    ic->phi(1)[i] = phi1_rom[i];
-//
-//    std::cout << i << " " << ic->phi(0)[i] << " " << phi0_rom[i] << "\n";
-//
-////    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
-////		(ic->phi(1)[i]) * mat->sigma_f(m, 1);
-//  }
-
   for (int i = 0; i < mesh->number_cells(); ++i)
   {
     int m = matmap[i];
     F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
           (ic->phi(1)[i]) * mat->sigma_f(m, 1);
-
-
   }
 
-  ic->scale(1.0/F);
+  F *= KAPPA / 50;
+  ic->scale(1.0e-6/F);
 
   //-------------------------------------------------------------------------//
   // Transient
