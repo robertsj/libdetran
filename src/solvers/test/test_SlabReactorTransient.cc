@@ -241,7 +241,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
   TS_1D::SP_material mat(new SlabMaterial(mesh, transport, 2));
 
-  int r = 10;
+  int r = 15;
+  int rc =30;
   int n = mesh->number_cells();
 
   const char* temperature_basis;
@@ -264,7 +265,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   ROMBasis::GetBasis(flux_basis, basis_f);
 
   SP_matrix basis_p;
-  basis_p = new callow::MatrixDense(n*8, r);
+  basis_p = new callow::MatrixDense(n*8, rc);
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
   SP_matrix basis_XS;
@@ -278,13 +279,23 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   EigenvalueManager<_1D> manager(inp, mat, mesh);
   manager.solve();
   State::SP_state ic = manager.state();
+
+
+  ///
+  ROMSolver<_1D> ROM(inp, mesh, mat);
+  SP_vector  ROM_flux;
+  ROM_flux = new callow::Vector(2*n, 0.0);
+  ROM.Solve(basis_f, ROM_flux);
+  double keff_rom = ROM.keff();
+
+  std::cout << keff_rom << "\n";
+
   mat->set_eigenvalue(ic->eigenvalue());
   mat->update(0, 0, 1, false);
 
   // Normalize state.
 
   vec_int matmap = mesh->mesh_map("MATERIAL");
-
   double F = 0;
 
   for (int i = 0; i < mesh->number_cells(); ++i)
