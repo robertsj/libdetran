@@ -55,7 +55,7 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
-  inp->put<double>("ts_final_time",              6);
+  inp->put<double>("ts_final_time",              3);
   inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_steps",                   10000);
   inp->put<int>("ts_output",                      0);
@@ -231,7 +231,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(3);
+  Mesh1D::SP_mesh mesh = get_mesh(10);
 
   //-------------------------------------------------------------------------//
   // MATERIAL

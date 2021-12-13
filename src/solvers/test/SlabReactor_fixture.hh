@@ -354,14 +354,14 @@ class SlabMaterial: public TimeDependentMaterial
     {
       c = 0.52/2; //control was drawn 15% out in 2 sec
 
-      if (2.0 <= time && time <= 4.0)
+      if (0.0 <= time && time <= 2.0)
       {
-        pos = initial_pos + c*(time - 2);
+        pos = initial_pos + c*time;
         xs_a = compute_xs_t(pos);
       }
 
-      else if (time > 4.0) xs_a = compute_xs_t(c*2 + initial_pos);
-      else if (time < 2)  xs_a = initial_xs;
+      else if (time > 2.0) xs_a = compute_xs_t(c*2 + initial_pos);
+      //else if (time < 2)  xs_a = initial_xs;
     }
 
     else if (d_perturbation == 1) // delayed super critical (Rabab's problem)
