@@ -185,7 +185,7 @@ private:
   /// Final time
   double  d_final_time;
   /// Number of time steps
-  double d_number_steps;
+ int d_number_steps;
 
   /// Mesh
   SP_mesh d_mesh;
@@ -251,6 +251,8 @@ private:
   int d_n;
   /// deim rank
   int r_deim;
+
+  SP_vector d_RHS;
   /// Linear solver
   SP_solver d_solver;
   /// linear solver DEIM
@@ -306,6 +308,8 @@ private:
 
   double** Src;
 
+  int macro_update; 
+
   // number of projection interpolation points
   int d_I;
 
@@ -327,7 +331,9 @@ private:
   /// compute resuidal vector at each time step
   void ComputeResidual(int);
 
-  void compute_RHS();
+  void update_RHS();
+
+  void update_RHS_dd();
 
 };
 
