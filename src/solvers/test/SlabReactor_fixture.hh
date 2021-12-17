@@ -178,7 +178,7 @@ class SlabMaterial: public TimeDependentMaterial
       else if (m == 2)
      {
        set_sigma_t(i, 0, xs_t[m][0]);
-       set_sigma_t(i, 1, xt_perturbed(t));
+       set_sigma_t(i, 1, xt_perturbed(0));
      }
      // this one stays in this position
      else if (m == 3)
@@ -372,11 +372,11 @@ class SlabMaterial: public TimeDependentMaterial
         pos = initial_pos + c*(time - 2);
         xs_a = compute_xs_t(pos);
       }
-     else if (4 <= time  && time < 10)
-     {
-       pos = initial_pos + 0.05;
-       xs_a = compute_xs_t(pos);
-     }
+      else if (4 <= time  && time < 10)
+      {
+        pos = initial_pos + 0.05;
+        xs_a = compute_xs_t(pos);
+      }
 
      else if ( 10 <= time && time <= 12)
      {
@@ -388,7 +388,15 @@ class SlabMaterial: public TimeDependentMaterial
     {
       xs_a = initial_xs;
     }
-  }
+   }
+
+    else if (d_perturbation == 3)
+    {
+      if (time > 0) xs_a = compute_xs_t(0.3);
+
+      else
+        xs_a = initial_xs;
+    }
 
   return xs_a;
   }
