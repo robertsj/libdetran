@@ -248,7 +248,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
   TS_1D::SP_material mat(new SlabMaterial(mesh, transport, perturbation));
 
-  if (perturbation == 1)
+  if (perturbation == 2)
   {
     inp->put<double>("ts_final_time",               62);
     inp->put<double>("ts_step_macro",               0.1);
