@@ -372,6 +372,19 @@ InputDB::SP_input get_input()
   inp->put<InputDB::SP_input>("rom_solver_db",        db);
   inp->put<InputDB::SP_input>("deim_solver_db",        db);
   inp->put<int>("compute_boundary_flux",                1);
+
+  InputDB::SP_input ROM_db(new InputDB("ROM_db"));
+  db->put<double>("linear_solver_atol",                 1e-16);
+  db->put<double>("linear_solver_rtol",                 1e-15);
+  db->put<string>("linear_solver_type",                 "petsc");
+  db->put<string>("pc_type",                            "petsc-pc");
+  db->put<string>("petsc_pc_type",                      "lu");
+  db->put<int>("linear_solver_maxit",                   2000);
+  db->put<int>("linear_solver_gmres_restart",           30);
+  db->put<int>("linear_solver_monitor_level",           0);
+  db->put<string>("eigen_solver_type",                  "slepc");
+  db->put<double>("eigen_solver_tol",                   1e-15);
+
   if (inp->get<std::string>("equation") != "diffusion")
   {
 	inp->put<int>("ts_discrete",              0);
@@ -379,18 +392,18 @@ InputDB::SP_input get_input()
   }
 
   InputDB::SP_input db_deim(new InputDB("deim_db"));
-   db_deim->put<double>("linear_solver_atol",              0.0);
-   db_deim->put<double>("linear_solver_rtol",              1e-16);
-   db_deim->put<string>("linear_solver_type",              "gmres");
-   db_deim->put<string>("petsc_pc_type",                    "lu");
-   db_deim->put<int>("linear_solver_maxit",             1000);
-   db_deim->put<int>("linear_solver_gmres_restart",     30);
-   db_deim->put<int>("linear_solver_monitor_level",     0);
-   //db_deim->put<string>("pc_type",                         "petsc_pc");
-   inp->put<string>("greedy",                  "greedy");
+  db_deim->put<double>("linear_solver_atol",              0.0);
+  db_deim->put<double>("linear_solver_rtol",              1e-16);
+  db_deim->put<string>("linear_solver_type",              "gmres");
+  db_deim->put<string>("petsc_pc_type",                    "lu");
+  db_deim->put<int>("linear_solver_maxit",             1000);
+  db_deim->put<int>("linear_solver_gmres_restart",     30);
+  db_deim->put<int>("linear_solver_monitor_level",     0);
+  //db_deim->put<string>("pc_type",                         "petsc_pc");
+  inp->put<string>("greedy",                  "greedy");
 
-   inp->put<InputDB::SP_input>("deim_db",   db_deim);
-
+  inp->put<InputDB::SP_input>("deim_db",   db_deim);
+  inp->put<InputDB::SP_input>("rom_solver_db",  ROM_db);
 
   return inp;
 }
@@ -573,16 +586,16 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_fname = "twigl_core_flux_rom_dd";
-    power_fname = "twigl_core_power_rom_dd";
-    spatial_power_fname = "twigl_core_spatial_power_dd";
+    flux_fname = "twigl_core_flux_rom_dd_interpolated";
+    power_fname = "twigl_core_power_rom_dd_interplated";
+    spatial_power_fname = "twigl_core_spatial_power_dd_interpolated";
   }
 
   else
   {
-    flux_fname = "twigl_core_flux_rom_fm=4_diff_gmres_8.txt";
-    power_fname = "twigl_core_power_rom_fm=4_diff_gmres_8.txt";
-    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4_diff.txt";
+    flux_fname = "twigl_core_flux_rom_fm=4_diff.txt";
+    power_fname = "twigl_core_power_rom_fm=4_diff.txt";
+    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4.txt";
   }
 
 
