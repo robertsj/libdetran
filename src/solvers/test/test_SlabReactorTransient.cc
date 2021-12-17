@@ -51,7 +51,7 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("1D slab"));
   inp->put<int>("dimension",                      1);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "dd");
+  inp->put<std::string>("equation",               "diffusion");
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
@@ -235,10 +235,10 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(3);
+  Mesh1D::SP_mesh mesh = get_mesh(10);
 
 
-  int perturbation = 1;
+  int perturbation = 2;
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -248,7 +248,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
   TS_1D::SP_material mat(new SlabMaterial(mesh, transport, perturbation));
 
-  if (perturbation == 2)
+  if (perturbation == 1)
   {
     inp->put<double>("ts_final_time",               62);
     inp->put<double>("ts_step_macro",               0.1);
@@ -257,10 +257,10 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   }
 
-  else if (perturbation == 1)
+  else if (perturbation == 3)
   {
     inp->put<double>("ts_final_time",               1);
-    inp->put<double>("ts_step_macro",               0.1);
+    inp->put<double>("ts_step_macro",               0.01);
     inp->put<double>("ts_step_size",                0.01);
     inp->put<int>("ts_max_iters",             1);
   }
@@ -293,8 +293,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff";
     XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff";
     temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_diff";
-    flux_fname = "1D_flux_rom_diff.txt";
-   	power_fname = "1D_power_rom_diff.txt";
+    flux_fname = "1D_flux_rom_diff_quasi.txt";
+   	power_fname = "1D_power_rom_diff_quasi.txt";
   }
 
 
@@ -336,9 +336,14 @@ int test_SlabReactor_ROM(int argc, char *argv[])
           (ic->phi(1)[i]) * mat->sigma_f(m, 1);
  }
 
- //F *= KAPPA / 50;
- //ic->scale(1.0e-6/F);
- ic->scale(1/F);
+
+ if (perturbation == 2)
+ {
+   F *= KAPPA / 50;
+   ic->scale(1.0e-6/F);
+ }
+
+ else ic->scale(1/F);
 
  detran_utilities::SP<SlabMaterial> mat_slab;
 
