@@ -324,10 +324,6 @@ void TransientSolver<D>::Refersh_Operator(double t)
 
       d_delayed_production = new callow::MatrixDense(d_rf, d_rc);
       d_delayed_production = K.delayed_production(d_S);
-
-      // need to update the RHS for the transport since the the sweep operator should be
-      // evaluated at the current time step
-      update_RHS();
     }
   }
 
@@ -406,16 +402,10 @@ void TransientSolver<D>::step(int step_no, double t)
 
   if (d_material->update_material && macro==0)
   {
-    std::cout << "refresh at t = " <<  " " << t << " ";
     Refersh_Operator(t);
   }
 
-//  else
-//  {
-//   std::cout << "interpolation at t = " << "\n";
-//   InterpolateProjection(t);
-//  }
-
+  if (d_equation == "dd")  update_RHS();
   d_solver->set_operators(d_A, db);
 
   // store previous iteration
@@ -814,8 +804,6 @@ bool TransientSolver<D>::check_convergence()
   return false;
 
 }
-//----------------------------------------------------------------------------//
-
 
 //---------------------------------------------------------------------------------//
 //----------------------------------------------------------------------------//
