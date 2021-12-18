@@ -221,10 +221,10 @@ void TransientSolver<D>::Construct_Operator()
 
     // MGSweep operator
     d_S = new Operator_S(mg_solver->state(),
-				             mg_solver->boundary(),
-		                     mgs->sweeper(),
-		                     mgs->sweepsource(),
-		                               0, false);
+				         mg_solver->boundary(),
+		                 mgs->sweeper(),
+		                 mgs->sweepsource(),
+		                 0, false);
 
     d_US = new callow::MatrixDense(d_rf, d_rf);
     Projector.SetOperators(d_S, d_flux_basis);
@@ -398,10 +398,11 @@ void TransientSolver<D>::step(int step_no, double t)
 {
   d_material->update(t, d_dt, 1, true);
 
-  int macro = (step_no+1)%macro_update;
+  int macro = (step_no)%macro_update;
 
   if (d_material->update_material && macro==0)
   {
+	std::cout << "refreshing at t= " << t << "\n";
     Refersh_Operator(t);
   }
 
@@ -459,7 +460,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       std::cout << "iteration = " << iteration << "\n";
       step(step_no, t);
 
-      //if (d_equation == "dd") update_RHS();
+      if (d_equation == "dd") update_RHS();
 
       bool converged = check_convergence();
       if (iteration == d_maximum_iterations) converged = true;
@@ -603,7 +604,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
 	}
   }
 
-  std::cout << "t= " << t << " " << t_interp[lower] << " " << t_interp[lower+1] << "\n";
+  std::cout << " interpolate t= " << t << " " << t_interp[lower] << " " << t_interp[lower+1] << "\n";
 
   double t1 = t_interp[lower];
   double t2 = t_interp[lower+1];
@@ -614,7 +615,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
     {
       int c = i*d_rf + j;
 
-      (*d_Lr)(j, i) = mgsr[c][lower] + ((mgsr[c][lower+1] - mgsr[c][lower])*(t - t1)/(t2-t1));
+      //(*d_Lr)(j, i) = mgsr[c][lower] + ((mgsr[c][lower+1] - mgsr[c][lower])*(t - t1)/(t2-t1));
       (*d_US)(j, i) = Sr[c][lower] + ((Sr[c][lower+1] - Sr[c][lower])*(t - t1)/(t2-t1));
     }
   }
@@ -629,13 +630,13 @@ void TransientSolver<D>::InterpolateProjection(double t)
     }
   }
 
- for (int i=0; i<d_rf; i++)
-  {
-	for (int j=0; j<d_rf; j++)
-    {
-	  (*d_A)(i , j) = (*d_Lr)(i , j);
-    }
-  }
+// for (int i=0; i<d_rf; i++)
+//  {
+//	for (int j=0; j<d_rf; j++)
+//    {
+//	  (*d_A)(i , j) = (*d_Lr)(i , j);
+//    }
+//  }
 }
 
 //----------------------------------------------------------------------------//
@@ -646,19 +647,18 @@ void TransientSolver<D>::DEIM_online()
   d_solver_deim->solve(*d_b_deim, *d_x_deim);
 
   double v;
-
-    for (int i=0; i<d_rf; i++)
+  for (int i=0; i<d_rf; i++)
+  {
+    for (int j=0; j<d_rf; j++)
     {
-      for (int j=0; j<d_rf; j++)
+      v = 0.0;
+      for (int d=0; d<r_deim; d++)
       {
-        v = 0.0;
-        for (int d=0; d<r_deim; d++)
-        {
-          v += (*d_x_deim)[d]*(*M_L[d])(i, j);
-        }
-        (*d_A)(i, j) = v;
+        v += (*d_x_deim)[d]*(*M_L[d])(i, j);
       }
+      (*d_A)(i, j) = v;
     }
+  }
 }
 
 //----------------------------------------------------------------------------//
@@ -792,8 +792,8 @@ bool TransientSolver<D>::check_convergence()
   double dum = 0.0;
   for (size_t i = 0; i < d_rf; ++i)
   {
-     num += std::pow((*d_x0)[i] - (*d_sol_r)[i], 2);
-     dum += std::pow((*d_sol_r)[i], 2);
+    num += std::pow((*d_x0)[i] - (*d_sol_r)[i], 2);
+    dum += std::pow((*d_sol_r)[i], 2);
   }
 
   d_residual_norm = std::sqrt(num)/std::sqrt(dum);
