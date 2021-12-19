@@ -51,18 +51,18 @@ InputDB::SP_input get_input()
   InputDB::SP_input inp(new InputDB("1D slab"));
   inp->put<int>("dimension",                      1);
   inp->put<int>("number_groups",                  2);
-  inp->put<std::string>("equation",               "diffusion");
+  inp->put<std::string>("equation",               "dd");
   inp->put<std::string>("bc_west",                "vacuum");
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               3);
-  inp->put<double>("ts_step_macro",               0.01);
+  //inp->put<double>("ts_step_macro",               0.01);
   inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_steps",                   10000);
   inp->put<int>("ts_output",                      0);
   inp->put<int>("ts_monitor_level",               1);
   inp->put<int>("ts_no_extrapolation",            0);
-  inp->put<int>("ts_max_iters",             1000);
+  inp->put<int>("ts_max_iters",             10);
   inp->put<double>("ts_tolerance",          1.0e-12);
   inp->put<string>("eigen_solver",                "arnoldi");
   inp->put<string>("outer_solver",                 "GMRES");
@@ -170,7 +170,7 @@ int test_SlabReactor(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(10);
+  Mesh1D::SP_mesh mesh = get_mesh(3);
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -260,7 +260,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   else if (perturbation == 3)
   {
     inp->put<double>("ts_final_time",               1);
-    inp->put<double>("ts_step_macro",               0.01);
+    inp->put<double>("ts_step_macro",               0.1);
     inp->put<double>("ts_step_size",                0.01);
     inp->put<int>("ts_max_iters",             1);
   }
@@ -279,22 +279,22 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd_delayed";
-    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd_delayed";
-    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd_delayed";
-    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd_delayed";
-    flux_fname = "1D_flux_rom_delayed_delayed_quasi_.txt";
-   	power_fname = "1D_power_rom_delayed_delayed_quasi_.txt";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd";
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd";
+    flux_fname = "1D_flux_rom_tr2.txt";
+   	power_fname = "1D_power_rom_tr2.txt";
   }
 
   else
   {
-    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_diff";
-    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_diff_delayed";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff_delayed";
     XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff";
     temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_diff";
-    flux_fname = "1D_flux_rom_diff_quasi.txt";
-   	power_fname = "1D_power_rom_diff_quasi.txt";
+    flux_fname = "1D_flux_rom_diff_delayed_quasi.txt";
+   	power_fname = "1D_power_rom_diff_delayed_step_quasi.txt";
   }
 
 
@@ -337,25 +337,25 @@ int test_SlabReactor_ROM(int argc, char *argv[])
  }
 
 
+ detran_utilities::SP<SlabMaterial> mat_slab;
+
+ mat_slab = mat;
+
  if (perturbation == 2)
  {
    F *= KAPPA / 50;
    ic->scale(1.0e-6/F);
+   mat_slab->set_ROM(basis_T);
+   mat_slab->set_DEIM(basis_XS);
  }
 
  else ic->scale(1/F);
-
- detran_utilities::SP<SlabMaterial> mat_slab;
-
- mat_slab = mat;
- mat_slab->set_ROM(basis_T);
- mat_slab->set_DEIM(basis_XS);
 
  //-------------------------------------------------------------------------//
  // Transient
  //-------------------------------------------------------------------------//
 
-  bool interpolate = false;
+  bool interpolate = true;
   time_t begin, end;
   time(&begin);
   TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
@@ -453,15 +453,15 @@ int get_1D_core_projections(int argc, char *argv[])
   double** xs_data = 0;
   xs_data =  new double* [no];
 
-   std::ifstream input("1D_XS_snapshots.txt");
-   for (int i = 0; i < no; i++)
-   {
-	 xs_data[i] = new double[n];
-	 for (int j=0; j <n; j++)
-	 {
-	   input >> xs_data[i][j];
-	 }
-   }
+  std::ifstream input("1D_XS_snapshots.txt");
+  for (int i = 0; i < no; i++)
+  {
+    xs_data[i] = new double[n];
+	for (int j=0; j <n; j++)
+	{
+	  input >> xs_data[i][j];
+	}
+  }
 
   //-----------------------------------------------------------------------//
 
@@ -470,7 +470,7 @@ int get_1D_core_projections(int argc, char *argv[])
   callow::MatrixDense D_data(rf*2*rc, no);
 
   time_t begin, end;
-    time(&begin);
+  time(&begin);
   for (int i=0; i<no; i++)
   {
     double t = i*dt;
@@ -497,7 +497,7 @@ int get_1D_core_projections(int argc, char *argv[])
 
 	Sr = new callow::MatrixDense(rf*2, rf*2);
 	Lr = new callow::MatrixDense(rf*2, rf*2);
-	Dr = new callow::MatrixDense(rc, rf*2);
+	Dr = new callow::MatrixDense(rf*2, rc);
 
 	// Transport operator
 	L = mgs->get_operator();
@@ -526,14 +526,11 @@ int get_1D_core_projections(int argc, char *argv[])
 	Sr_data.insert_col(i, Sr->values());
 	D_data.insert_col(i, Dr->values());
 
-	if (i == 0) L->compute_explicit("L0");
-	if (i == 1) L->compute_explicit("L1");
-	if (i == 2) L->compute_explicit("L2");
   }
 
-  Lr_data.print_matlab("1D_Lr_data_fm_3.txt");
-  Sr_data.print_matlab("1D_Sr_data_fm_3.txt");
-  D_data.print_matlab("1D_Dr_data_fm_3.txt");
+  Lr_data.print_matlab("1D_Lr_data_fm_10.txt");
+  Sr_data.print_matlab("1D_Sr_data_fm_10.txt");
+  D_data.print_matlab("1D_Dr_data_fm_10.txt");
 
   time(&end);
 
