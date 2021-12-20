@@ -56,7 +56,7 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               3);
-  //inp->put<double>("ts_step_macro",               0.01);
+  inp->put<double>("ts_step_macro",               0.05);
   inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_steps",                   10000);
   inp->put<int>("ts_output",                      0);
@@ -235,10 +235,10 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(10);
+  Mesh1D::SP_mesh mesh = get_mesh(3);
 
 
-  int perturbation = 2;
+  int perturbation = 1;
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -253,7 +253,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     inp->put<double>("ts_final_time",               62);
     inp->put<double>("ts_step_macro",               0.1);
     inp->put<double>("ts_step_size",                0.01);
-    inp->put<int>("ts_max_iters",             1);
+    inp->put<int>("ts_max_iters",                   1);
 
   }
 
@@ -279,12 +279,12 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd";
-    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
-    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd";
-    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd";
-    flux_fname = "1D_flux_rom_tr2.txt";
-   	power_fname = "1D_power_rom_tr2.txt";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd_delayed";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd_delayed";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd_delayed";
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd_delayed";
+    flux_fname = "1D_flux_rom_tr1.txt";
+   	power_fname = "1D_power_rom_tr1.txt";
   }
 
   else
@@ -322,24 +322,23 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   manager.solve();
   State::SP_state ic = manager.state();
 
- mat->set_eigenvalue(ic->eigenvalue());
- mat->update(0, 0, 1, false);
+  mat->set_eigenvalue(ic->eigenvalue());
+  mat->update(0, 0, 1, false);
 
- // Normalize state.
- vec_int matmap = mesh->mesh_map("MATERIAL");
- double F = 0;
+  // Normalize state.
+  vec_int matmap = mesh->mesh_map("MATERIAL");
+  double F = 0;
 
- for (int i = 0; i < mesh->number_cells(); ++i)
- {
-   int m = matmap[i];
-   F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
+  for (int i = 0; i < mesh->number_cells(); ++i)
+  {
+    int m = matmap[i];
+    F += (ic->phi(0)[i]) * mat->sigma_f(m, 0) +
           (ic->phi(1)[i]) * mat->sigma_f(m, 1);
- }
+  }
 
+  detran_utilities::SP<SlabMaterial> mat_slab;
 
- detran_utilities::SP<SlabMaterial> mat_slab;
-
- mat_slab = mat;
+  mat_slab = mat;
 
  if (perturbation == 2)
  {
@@ -360,15 +359,15 @@ int test_SlabReactor_ROM(int argc, char *argv[])
   time(&begin);
   TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
 
-  R.set_multiphysics( mat_slab->physics(),
-                      update_T_rhs,
-  					  basis_T,
-                      (void *) mat_slab.bp());
+  if (perturbation == 2) R.set_multiphysics( mat_slab->physics(),
+                         update_T_rhs,
+  					    basis_T,
+                        (void *) mat_slab.bp());
 
 
   // Reduced material interpolation
 
-  if (interpolate)
+  if (interpolate && transport)
   {
     // files containing the interpolation points
     const char* mgs_projection = "1D_Lr_r=15.txt";
@@ -377,11 +376,20 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     flux_fname = "1D_flux_interpolated.txt";
     power_fname = "1D_power_interpolated.txt";
 
-    int no = 3001;
-    double I[no];
-    for (int i = 0; i < no; i++) I[i] = 0.001*i;
+//    int no = 3001;
+//    double I[no];
+//    for (int i = 0; i < no; i++) I[i] = 0.001*i;
+//
+//    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+    R.set_ProjectonInterpolate();
+  }
 
-    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+  else if (interpolate && !transport)
+  {
+	flux_fname = "1D_flux_diff_interpolated.txt";
+	power_fname = "1D_power_diff_interpolated.txt";
+
+    R.set_ProjectonInterpolate();
   }
 
   R.Solve(ic);

@@ -88,6 +88,8 @@ public:
 
   void set_ProjectonInterpolate(const char*, const char*, const char*, int, double I_[]);
 
+  void set_ProjectonInterpolate() {d_projection_interpolate = true;}
+
   void InterpolateProjection(double t);
 
   /// flux getter
@@ -229,9 +231,8 @@ private:
   SP_vector d_b_deim;
   /// power
   SP_vector d_power;
-  /// DEIM interpolation indices
-
   SP_matrix d_spatial_power;
+  /// DEIM interpolation indices
   int* l;
   ///
   SP_matrix d_L_deim;
@@ -252,6 +253,10 @@ private:
   /// deim rank
   int r_deim;
 
+  SP_matrix d_delayed_production0;
+  SP_matrix d_L0;
+  SP_matrix d_US0;
+
   SP_vector d_RHS;
   /// Linear solver
   SP_solver d_solver;
@@ -271,8 +276,11 @@ private:
   SP_operator d_S;
 
   double* t_interp;
+  double t0;
+  double d_dt_macro;
 
   bool d_projection_interpolate;
+  //bool d_iterate = true;
 
   SP_matrix d_US;
   /// Compute the initial precursors concentration
@@ -334,6 +342,8 @@ private:
   void update_RHS();
 
   void update_RHS_dd();
+
+
 
 };
 
