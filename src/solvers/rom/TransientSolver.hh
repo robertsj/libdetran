@@ -253,19 +253,11 @@ private:
   /// deim rank
   int r_deim;
 
-  SP_matrix d_delayed_production0;
-  SP_matrix d_L0;
-  SP_matrix d_US0;
-
   SP_vector d_RHS;
   /// Linear solver
   SP_solver d_solver;
   /// linear solver DEIM
   SP_solver d_solver_deim;
-
-  SP_matrix Ur_S;
-
-  SP_matrix Ur_c;
 
   double d_tolerance;
   /// Maximum nonlinear iterations
@@ -279,8 +271,15 @@ private:
   double t0;
   double d_dt_macro;
 
+  SP_matrix d_delayed_production_L;
+  SP_matrix d_L_L;
+  SP_matrix d_US_L;
+
+  SP_matrix d_delayed_production_R;
+  SP_matrix d_L_R;
+  SP_matrix d_US_R;
+
   bool d_projection_interpolate;
-  //bool d_iterate = true;
 
   SP_matrix d_US;
   /// Compute the initial precursors concentration

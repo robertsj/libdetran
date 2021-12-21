@@ -56,7 +56,7 @@ InputDB::SP_input get_input()
   inp->put<std::string>("bc_east",                "vacuum");
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               3);
-  inp->put<double>("ts_step_macro",               0.05);
+  inp->put<double>("ts_step_macro",               0.01);
   inp->put<double>("ts_step_size",                0.001);
   inp->put<int>("ts_max_steps",                   10000);
   inp->put<int>("ts_output",                      0);
@@ -170,7 +170,7 @@ int test_SlabReactor(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(3);
+  Mesh1D::SP_mesh mesh = get_mesh(10);
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -235,10 +235,10 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 {
   typedef TimeStepper<_1D> TS_1D;
   InputDB::SP_input inp = get_input();
-  Mesh1D::SP_mesh mesh = get_mesh(3);
+  Mesh1D::SP_mesh mesh = get_mesh(10);
 
 
-  int perturbation = 1;
+  int perturbation = 2;
 
   //-------------------------------------------------------------------------//
   // MATERIAL
@@ -279,22 +279,22 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd_delayed";
-    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd_delayed";
-    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd_delayed";
-    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd_delayed";
-    flux_fname = "1D_flux_rom_tr1.txt";
-   	power_fname = "1D_power_rom_tr1.txt";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_dd";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd";
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd";
+    flux_fname = "1D_flux_rom_tr2.txt";
+   	power_fname = "1D_power_rom_tr2.txt";
   }
 
   else
   {
     flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_diff_delayed";
     precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff_delayed";
-    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff";
-    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_diff";
-    flux_fname = "1D_flux_rom_diff_delayed_quasi.txt";
-   	power_fname = "1D_power_rom_diff_delayed_step_quasi.txt";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff_delayed)";
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_delayed";
+    flux_fname = "1D_flux_rom_diff_tr2.txt";
+   	power_fname = "1D_power_rom_diff_t2.txt";
   }
 
 
@@ -373,8 +373,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     const char* mgs_projection = "1D_Lr_r=15.txt";
     const char* sweep_projection = "1D_Sr_r=15.txt";
     const char* delayedSweep_projection = "1D_Src_r=15.txt";
-    flux_fname = "1D_flux_interpolated.txt";
-    power_fname = "1D_power_interpolated.txt";
+    flux_fname = "1D_flux_interpolated_tr1.txt";
+    power_fname = "1D_power_interpolated_tr1.txt";
 
 //    int no = 3001;
 //    double I[no];
