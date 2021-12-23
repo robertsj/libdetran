@@ -330,6 +330,7 @@ InputDB::SP_input get_input()
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
   inp->put<double>("ts_step_size",                0.001);
+  inp->put<double>("ts_step_macro",               0.1);
   inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
@@ -388,7 +389,7 @@ InputDB::SP_input get_input()
   if (inp->get<std::string>("equation") != "diffusion")
   {
 	inp->put<int>("ts_discrete",              0);
-	inp->put<int>("store_angular_flux",       1);
+	inp->put<int>("store_angular_flux",       0);
   }
 
   InputDB::SP_input db_deim(new InputDB("deim_db"));
@@ -570,7 +571,6 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* mgs_projection = "Lr_fm_4_r=20.txt";
   const char* sweep_projection = "Sr_fm_4_r=20.txt";
   const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
-
 
   double I[2]= {0.1, 0.3};
 
