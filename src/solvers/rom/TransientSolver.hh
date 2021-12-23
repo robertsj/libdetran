@@ -88,7 +88,7 @@ public:
 
   void set_ProjectonInterpolate(const char*, const char*, const char*, int, double I_[]);
 
-  void set_ProjectonInterpolate() {d_projection_interpolate = true;}
+  void set_ProjectonInterpolate() {d_projection_interpolate_online = true;}
 
   void InterpolateProjection(double t);
 
@@ -271,14 +271,17 @@ private:
   double t0;
   double d_dt_macro;
 
+  //left matrices for online interpolation
   SP_matrix d_delayed_production_L;
   SP_matrix d_L_L;
   SP_matrix d_US_L;
 
+  //right matrices for online interpolation
   SP_matrix d_delayed_production_R;
   SP_matrix d_L_R;
   SP_matrix d_US_R;
 
+  bool d_projection_interpolate_online;
   bool d_projection_interpolate;
 
   SP_matrix d_US;
