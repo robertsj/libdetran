@@ -94,7 +94,7 @@ public:
     , d_perturbation(perturbation)
     , d_transport(transport)
   {
-    update_material = false;
+    update_material = true;
     update_impl();
   }
   // Update the materials.
