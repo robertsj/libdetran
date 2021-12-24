@@ -572,9 +572,9 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* sweep_projection = "Sr_fm_4_r=20.txt";
   const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
 
-  double I[2]= {0.1, 0.3};
+  double I[3]= {0.0, 0.1, 0.3};
 
-  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 2, I);
+  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 3, I);
 
   R.Solve(ic);
 
@@ -679,10 +679,10 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   ROMBasis::GetBasis(precursors_basis, basis_p);
 
   double dt = 0.001;
-  int no = 3; // number of interpolation points
   inp->put<double>("ts_step_size", dt);
 
-  double t_interp[no] = {0.1, 0.15,  0.3};
+  int no = 4; // number of interpolation points
+  double t_interp[no] = {0.0, 0.1, 0.15,  0.3};
   // get only two snapshots, at t=0.1 and t=0.3
 
   callow::MatrixDense Lr_data(r*2*r*2, no);
@@ -691,7 +691,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
   for (int i=0; i<no; i++)
   {
-	mat->update(t_interp[i], dt, 1, true);
+    mat->update(t_interp[i], dt, 1, true);
     SP_mg_solver mg_solver;
     mg_solver = new FixedSourceManager<_2D>(inp, mat, mesh, true, true);
     mg_solver->setup();
@@ -720,7 +720,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
 
     // MGSweep operator
     dS = new Operator_S(mg_solver->state(),
-  				        mg_solver->boundary(),
+  		        mg_solver->boundary(),
   		                mgs->sweeper(),
   		                mgs->sweepsource(),
   		                0, false);

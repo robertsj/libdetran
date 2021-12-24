@@ -38,6 +38,8 @@
 #include "DEIM.hh"
 #include <iostream>
 #include <fstream>
+#include <cmath>
+
 
 using namespace detran;
 using namespace callow;
