@@ -285,6 +285,7 @@ void TransientSolver<D>::Construct_Operator()
   }
   d_Lr->print_matlab("LR_TWIGL.txt");
   d_US->print_matlab("SR_TWIGL.txt");
+  d_delayed_production->print_matlab("delayed_reduced.txt");
 }
 
 //---------------------------------------------------------------------//
@@ -590,7 +591,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       bool converged = check_convergence();
       if (iteration == d_maximum_iterations) converged = true;
       if (converged) break;
-    }    // end iterations
+   }    // end iterations
 
 
    for (int i=0; i<d_n; i++)  (*d_sol0_r)[i] = (*d_sol_r)[i];
@@ -778,21 +779,20 @@ void TransientSolver<D>::InterpolateProjection(double t)
    {
      for (int i=0; i<d_rf; i++)
      {
-       int c = k*d_rf + i;
-       int id = lower + c*d_I;
+       int c = k*d_rc + i;
        (*d_delayed_production)(i, k) = Src[c][lower] + ((Src[c][upper] - Src[c][lower])*(t- t1)/(t2-t1));
      }
    }
   }
  }
 
-  for (int i=0; i<d_rf; i++)
-     {
-       for (int j=0; j<d_rf; j++)
-       {
-    	   (*d_A)(i , j) = (*d_Lr)(i , j);
-       }
-     }
+ for (int i=0; i<d_rf; i++)
+ {
+   for (int j=0; j<d_rf; j++)
+   {
+     (*d_A)(i , j) = (*d_Lr)(i , j);
+   }
+ }
 }
 //---------------------------------------------------------------------------------//
 
