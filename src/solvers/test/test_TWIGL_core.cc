@@ -357,9 +357,9 @@ InputDB::SP_input get_input()
 
   // inner gmres parameters
   InputDB::SP_input db(new InputDB("inner_solver_db"));
-  db->put<double>("linear_solver_atol",                 1e-13);
-  db->put<double>("linear_solver_rtol",                 1e-13);
-  db->put<string>("linear_solver_type",                 "petsc");
+  db->put<double>("linear_solver_atol",                 1e-16);
+  db->put<double>("linear_solver_rtol",                 1e-16);
+  db->put<string>("linear_solver_type",                 "gmres");
   db->put<string>("pc_type",                            "petsc_pc");
   db->put<string>("petsc_pc_type",                      "lu");
   db->put<int>("linear_solver_maxit",                   1000);
@@ -376,8 +376,8 @@ InputDB::SP_input get_input()
 
   InputDB::SP_input ROM_db(new InputDB("ROM_db"));
   db->put<double>("linear_solver_atol",                 1e-16);
-  db->put<double>("linear_solver_rtol",                 1e-15);
-  db->put<string>("linear_solver_type",                 "petsc");
+  db->put<double>("linear_solver_rtol",                 1e-16);
+  db->put<string>("linear_solver_type",                 "gmres");
   db->put<string>("pc_type",                            "petsc-pc");
   db->put<string>("petsc_pc_type",                      "lu");
   db->put<int>("linear_solver_maxit",                   2000);
@@ -404,7 +404,7 @@ InputDB::SP_input get_input()
   inp->put<string>("greedy",                  "greedy");
 
   inp->put<InputDB::SP_input>("deim_db",   db_deim);
-  inp->put<InputDB::SP_input>("rom_solver_db",  ROM_db);
+  inp->put<InputDB::SP_input>("rom_solver_db",  db);
 
   return inp;
 }
@@ -572,10 +572,11 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* sweep_projection = "Sr_fm_4_r=20.txt";
   const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
 
-  double I[3]= {0.0, 0.1, 0.3};
+  int no = 4;
+  double I[no]= {0.0, 0.1, 0.2, 0.3};
 
-  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, 3, I);
-
+  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+  //R.set_ProjectonInterpolate();
   R.Solve(ic);
 
   time(&end);
@@ -586,8 +587,8 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   if (transport)
   {
-    flux_fname = "twigl_core_flux_rom_dd_interpolated";
-    power_fname = "twigl_core_power_rom_dd_interplated";
+    flux_fname = "twigl_core_flux_rom_dd";
+    power_fname = "twigl_core_power_rom_dd";
     spatial_power_fname = "twigl_core_spatial_power_dd_interpolated";
   }
 
@@ -682,7 +683,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   inp->put<double>("ts_step_size", dt);
 
   int no = 4; // number of interpolation points
-  double t_interp[no] = {0.0, 0.1, 0.15,  0.3};
+  double t_interp[no] = {0.0, 0.1, 0.2,  0.3};
   // get only two snapshots, at t=0.1 and t=0.3
 
   callow::MatrixDense Lr_data(r*2*r*2, no);
@@ -740,9 +741,10 @@ int get_TWIGL_core_projections(int argc, char *argv[])
     Sr_data.insert_col(i, Sr->values());
     D_data.insert_col(i, Dr->values());
 
-//    if (i == 0) L->compute_explicit("L0");
-//    if (i == 1) L->compute_explicit("L1");
-//    if (i == 2) L->compute_explicit("L2");
+//    if (i == 0) L->print_matlab("L0");
+//    if (i == 1) L->print_matlab("L1");
+//    if (i == 2) L->print_matlab("L2");
+//    if (i == 3) L->print_matlab("L3");
  }
 
   Lr_data.print_matlab("Lr_data_fm_4.txt");
