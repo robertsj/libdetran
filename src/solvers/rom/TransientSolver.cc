@@ -418,8 +418,6 @@ void TransientSolver<D>::update_RHS()
 template <class D>
 void TransientSolver<D>::step(int step_no, double t)
 {
-
-  std::cout << "time = " << t << "\n";
   if (d_projection_interpolate_online)
   {
     // need to get the reduced operators at the fisrt macro step
@@ -518,13 +516,16 @@ void TransientSolver<D>::step(int step_no, double t)
 	    }
 	  }
 	}
-      }
-    }
-
-   InterpolateProjection(t);
+   }
   }
 
-  else if (d_projection_interpolate)  InterpolateProjection(t);
+  InterpolateProjection(t);
+ }
+
+  else if (d_projection_interpolate)
+  {
+	  InterpolateProjection(t);
+  }
 
   else
   {
@@ -738,7 +739,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
          (*d_delayed_production)(i, k) = (*d_delayed_production_L)(i, k) +
     		                          (((*d_delayed_production_R)(i, k) - (*d_delayed_production_L)(i, k))*(t- t0)/d_dt_macro);
       }
-     }
+    }
    }
  }
 
@@ -749,14 +750,13 @@ void TransientSolver<D>::InterpolateProjection(double t)
 
    for (int i=0; i<d_I; i++)
    {
-     if (t_interp[i] <= t && t_interp[i+1]+1E-6 >= t)
+     if (t_interp[i] <= t && t <= t_interp[i+1]+1E-6 )
      {
        lower = i;
        upper = i+1;
        break;
-      }
+     }
    }
-
    //
    if (t - t_interp[d_I-1] < 0)
    {
@@ -765,6 +765,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
      double t2 = t_interp[upper];
 
    std::cout << t << " " << t1 << " " << t2 << " " << lower << "\n";
+
    for (int i=0; i<d_rf; i++)
    {
      for (int j=0; j<d_rf; j++)
@@ -779,11 +780,32 @@ void TransientSolver<D>::InterpolateProjection(double t)
    {
      for (int i=0; i<d_rf; i++)
      {
-       int c = k*d_rc + i;
+       int c = k*d_rf + i;
        (*d_delayed_production)(i, k) = Src[c][lower] + ((Src[c][upper] - Src[c][lower])*(t- t1)/(t2-t1));
      }
    }
-  }
+   }
+   else
+   {
+     for (int i=0; i<d_rf; i++)
+	 {
+	   for (int j=0; j<d_rf; j++)
+	   {
+	     int c = i*d_rf + j;
+	     (*d_Lr)(j, i) = mgsr[c][d_I-1];
+	     (*d_US)(j, i) = Sr[c][d_I-1];
+	   }
+	 }
+
+     for (int k=0; k<d_rc; k++)
+     {
+       for (int i=0; i<d_rf; i++)
+       {
+         int c = k*d_rf + i;
+         (*d_delayed_production)(i, k) = Src[c][d_I-1];
+       }
+     }
+   }
  }
 
  for (int i=0; i<d_rf; i++)
