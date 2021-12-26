@@ -462,51 +462,51 @@ void TransientSolver<D>::step(int step_no, double t)
       if (macro==0)
       {
         t0 = t;
-	for (int i=0; i<d_rf; i++)
-	{
+	    for (int i=0; i<d_rf; i++)
+	    {
+	      for (int j=0; j<d_rf; j++)
+          {
+	        (*d_L_L)(i, j) = (*d_L_R)(i, j);
+	      }
+	    }
+	    if (d_equation == "dd")
+        {
+	    for (int i=0; i<d_rf; i++)
+	    {
           for (int j=0; j<d_rf; j++)
           {
-	    (*d_L_L)(i, j) = (*d_L_R)(i, j);
-	  }
-	}
-	if (d_equation == "dd")
-        {
-	  for (int i=0; i<d_rf; i++)
-	  {
-            for (int j=0; j<d_rf; j++)
-            {
-              (*d_US_L)(i, j) = (*d_US_R)(i, j);
-            }
+            (*d_US_L)(i, j) = (*d_US_R)(i, j);
           }
+        }
 
-	 for (int k=0; k<d_rc; k++)
-	 {
-	   for (int i=0; i<d_rf; i++)
-	   {
-	     (*d_delayed_production_L)(i, k) = (*d_delayed_production_R)(i, k);
-	    }
-	  }
-	}
-
-	d_material->update(t+ d_dt_macro, d_dt, 1, true);
-	Refersh_Operator(t+ d_dt_macro);
-
-	for (int i=0; i<d_rf; i++)
-	{
-	  for (int j=0; j<d_rf; j++)
-	  {
-	    (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	  }
-	}
-	if (d_equation == "dd")
-	{
-	  for (int i=0; i<d_rf; i++)
-	  {
-	    for (int j=0; j<d_rf; j++)
+	    for (int k=0; k<d_rc; k++)
 	    {
-	      (*d_US_R)(i, j) = (*d_US)(i, j);
-	    }
-	  }
+	      for (int i=0; i<d_rf; i++)
+	      {
+	        (*d_delayed_production_L)(i, k) = (*d_delayed_production_R)(i, k);
+	      }
+	     }
+	   }
+
+	    d_material->update(t+ d_dt_macro, d_dt, 1, true);
+        Refersh_Operator(t+ d_dt_macro);
+
+        for (int i=0; i<d_rf; i++)
+        {
+	      for (int j=0; j<d_rf; j++)
+	      {
+	        (*d_L_R)(i, j) = (*d_Lr)(i, j);
+	       }
+	     }
+	    if (d_equation == "dd")
+	    {
+	      for (int i=0; i<d_rf; i++)
+	      {
+	        for (int j=0; j<d_rf; j++)
+	        {
+	          (*d_US_R)(i, j) = (*d_US)(i, j);
+	        }
+	      }
 
 	  for (int k=0; k<d_rc; k++)
 	  {
