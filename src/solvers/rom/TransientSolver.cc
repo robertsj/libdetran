@@ -283,9 +283,6 @@ void TransientSolver<D>::Construct_Operator()
       d_delayed_production_L = d_delayed_production;
     }
   }
-  d_Lr->print_matlab("LR_TWIGL.txt");
-  d_US->print_matlab("SR_TWIGL.txt");
-  d_delayed_production->print_matlab("delayed_reduced.txt");
 }
 
 //---------------------------------------------------------------------//
@@ -488,7 +485,7 @@ void TransientSolver<D>::step(int step_no, double t)
 	     }
 	   }
 
-	    d_material->update(t+ d_dt_macro, d_dt, 1, true);
+	    d_material->update(t, d_dt, 1, true);
         Refersh_Operator(t+ d_dt_macro);
 
         for (int i=0; i<d_rf; i++)
@@ -496,8 +493,8 @@ void TransientSolver<D>::step(int step_no, double t)
 	      for (int j=0; j<d_rf; j++)
 	      {
 	        (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	       }
-	     }
+	      }
+	    }
 	    if (d_equation == "dd")
 	    {
 	      for (int i=0; i<d_rf; i++)
@@ -508,19 +505,18 @@ void TransientSolver<D>::step(int step_no, double t)
 	        }
 	      }
 
-	  for (int k=0; k<d_rc; k++)
-	  {
-	    for (int i=0; i<d_rf; i++)
-	    {
-	      (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
+	      for (int k=0; k<d_rc; k++)
+	      {
+	        for (int i=0; i<d_rf; i++)
+	        {
+	          (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
+	        }
+	      }
 	    }
-	  }
-	}
-   }
+       }
+     }
+     InterpolateProjection(t);
   }
-
-  InterpolateProjection(t);
- }
 
   else if (d_projection_interpolate)
   {
@@ -585,6 +581,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
     size_t iteration = 1;
     for (; iteration <= d_maximum_iterations; ++iteration)
     {
+      std::cout << "iteration = " << iteration << " step = " << step_no << "\n";
       step(step_no, t);
 
       //if (d_equation == "dd") update_RHS();
@@ -608,6 +605,8 @@ void TransientSolver<D>::Solve(SP_state initial_state)
       d_T->insert_col(step_no+1, y_, 0);
    }
  }
+
+  if (d_multiphysics) d_T->print_matlab("1D_Slab_T.txt");
 }
 
 //------------------------------------------------------------------------------------//
