@@ -486,9 +486,9 @@ int test_TWIGL_core(int argc, char *argv[])
 int test_TWIGL_core_ROM(int argc, char *argv[])
 {
   InputDB::SP_input inp =get_input();
-  bool transport = false;
+  bool transport = false; int perturbation = 2;
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
-  TS_2D::SP_material mat(new TWIGLMaterial(1, transport));
+  TS_2D::SP_material mat(new TWIGLMaterial(perturbation, transport));
 
   //-------------------------------------------------------------------------//
   // MESH
@@ -567,15 +567,29 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
-  // files containing the interpolation points
-  const char* mgs_projection = "Lr_fm_4_r=20.txt";
-  const char* sweep_projection = "Sr_fm_4_r=20.txt";
-  const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
+  if (perturbation == 1)
+  {
+    int no = 4;
+    double I[no]= {0.0, 0.1, 0.2, 0.3};
+    // files containing the interpolation points
+    const char* mgs_projection = "Lr_fm_4_r=20.txt";
+    const char* sweep_projection = "Sr_fm_4_r=20.txt";
+    const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
+    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+  }
 
-  int no = 4;
-  double I[no]= {0.0, 0.1, 0.2, 0.3};
+  if (perturbation == 2)
+  {
+    int no = 3;
+    double I[no]= {0.0, 0.1, 0.1+0.001};
+    // files containing the interpolation points
+    const char* mgs_projection = "Lr_fm_4_r=20_step.txt";
+    const char* sweep_projection = "Sr_fm_4_r=20_step.txt";
+    const char* delayedSweep_projection = "Src_fm_4_r=20_step.txt";
+    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+  }
 
-  R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+
   //R.set_ProjectonInterpolate();
   R.Solve(ic);
 
@@ -585,11 +599,20 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   const char* power_fname;
   const char* spatial_power_fname;
 
-  if (transport)
+  if (transport )
   {
-    flux_fname = "twigl_core_flux_rom_dd";
-    power_fname = "twigl_core_power_rom_dd";
-    spatial_power_fname = "twigl_core_spatial_power_dd_interpolated";
+    if (perturbation ==1)
+    {
+      flux_fname = "twigl_core_flux_rom_dd_interpolated";
+      power_fname = "twigl_core_power_rom_dd_interpolated";
+      spatial_power_fname = "twigl_core_spatial_power_dd_interpolated";
+    }
+    else
+    {
+      flux_fname = "twigl_core_flux_rom_dd_interpolated_step";
+      power_fname = "twigl_core_power_rom_dd_interpolated_step";
+      spatial_power_fname = "twigl_core_spatial_power_dd_interpolated_step";
+    }
   }
 
   else
