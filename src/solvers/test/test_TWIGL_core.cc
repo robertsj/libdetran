@@ -139,12 +139,12 @@ public:
         double st;
         if (t < 0.1)
           st = s_t[0][1];
-        else if (t >= 0.1 && t < 0.3+d_dt)
+        else if (t >= 0.1 && t < 0.3)
         {
           update_material = true;
           st = s_t[0][1]*(0.3-t)/0.2 + (s_t[0][1]-0.0035)*(t-0.1)/0.2;
         }
-        else if (t > 0.3+d_dt)
+        else
         {
           update_material = false;
           st = s_t[0][1]-0.0035;
@@ -154,7 +154,7 @@ public:
       else
       {
         if (t >= 0.1)
-          set_sigma_t(0, 1, s_t[0][1]-0.0035);
+        set_sigma_t(0, 1, s_t[0][1]-0.0035);
       }
       compute_sigma_a();
       compute_diff_coef();
@@ -569,8 +569,8 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   if (perturbation == 1)
   {
-    int no = 4;
-    double I[no]= {0.0, 0.1, 0.2, 0.3};
+    int no = 5;
+    double I[no]= {0.0, 0.1-0.001, 0.1, 0.2, 0.3};
     // files containing the interpolation points
     const char* mgs_projection = "Lr_fm_4_r=20.txt";
     const char* sweep_projection = "Sr_fm_4_r=20.txt";
@@ -581,7 +581,7 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   if (perturbation == 2)
   {
     int no = 3;
-    double I[no]= {0.0, 0.1, 0.1+0.001};
+    double I[no]= {0.0, 0.1-0.001, 0.1};
     // files containing the interpolation points
     const char* mgs_projection = "Lr_fm_4_r=20_step.txt";
     const char* sweep_projection = "Sr_fm_4_r=20_step.txt";
@@ -705,8 +705,8 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   double dt = 0.001;
   inp->put<double>("ts_step_size", dt);
 
-  int no = 4; // number of interpolation points
-  double t_interp[no] = {0.0, 0.1, 0.2,  0.3};
+  int no = 5; // number of interpolation points
+  double t_interp[no] = {0.0, 0.1-0.001, 0.1, 0.2,  0.3};
   // get only two snapshots, at t=0.1 and t=0.3
 
   callow::MatrixDense Lr_data(r*2*r*2, no);
