@@ -485,35 +485,35 @@ void TransientSolver<D>::step(int step_no, double t)
 	     }
 	   }
 
-	    d_material->update(t, d_dt, 1, true);
-        Refersh_Operator(t+ d_dt_macro);
+	   d_material->update(t, d_dt, 1, true);
+       Refersh_Operator(t+ d_dt_macro);
 
-        for (int i=0; i<d_rf; i++)
-        {
-	      for (int j=0; j<d_rf; j++)
-	      {
-	        (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	      }
-	    }
-	    if (d_equation == "dd")
-	    {
-	      for (int i=0; i<d_rf; i++)
-	      {
-	        for (int j=0; j<d_rf; j++)
-	        {
-	          (*d_US_R)(i, j) = (*d_US)(i, j);
-	        }
-	      }
+       for (int i=0; i<d_rf; i++)
+       {
+	     for (int j=0; j<d_rf; j++)
+	     {
+	       (*d_L_R)(i, j) = (*d_Lr)(i, j);
+	     }
+	   }
+	   if (d_equation == "dd")
+	   {
+	     for (int i=0; i<d_rf; i++)
+	     {
+	       for (int j=0; j<d_rf; j++)
+	       {
+	         (*d_US_R)(i, j) = (*d_US)(i, j);
+	       }
+	     }
 
-	      for (int k=0; k<d_rc; k++)
-	      {
-	        for (int i=0; i<d_rf; i++)
-	        {
-	          (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
-	        }
-	      }
-	    }
-       }
+	     for (int k=0; k<d_rc; k++)
+	     {
+	       for (int i=0; i<d_rf; i++)
+	       {
+	         (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
+	       }
+	     }
+	   }
+      }
      }
      InterpolateProjection(t);
   }
@@ -581,7 +581,6 @@ void TransientSolver<D>::Solve(SP_state initial_state)
     size_t iteration = 1;
     for (; iteration <= d_maximum_iterations; ++iteration)
     {
-      std::cout << "iteration = " << iteration << " step = " << step_no << "\n";
       step(step_no, t);
 
       //if (d_equation == "dd") update_RHS();
@@ -762,8 +761,6 @@ void TransientSolver<D>::InterpolateProjection(double t)
 
      double t1 = t_interp[lower];
      double t2 = t_interp[upper];
-
-   std::cout << t << " " << t1 << " " << t2 << " " << lower << "\n";
 
    for (int i=0; i<d_rf; i++)
    {
