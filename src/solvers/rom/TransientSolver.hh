@@ -141,6 +141,20 @@ public:
    return data;
   }
 
+  /// function for linear interpolation
+  double interpolate(double x1, double x2, double y1, double y2, double x, bool transform)
+  {
+    if (transform)
+    {
+     if (y1!=0 && y2!=0)
+      return 1/(1/y1 + ((1/y2 - 1/y1)*(x - x1)/(x2-x1)));
+     else return y1 + ((y2 - y1)*(x - x1)/(x2-x1));
+    }
+
+    else
+    	return y1 + ((y2 - y1)*(x - x1)/(x2-x1));
+  }
+
   SP_matrix d_Lr_snapshots;
 
   SP_matrix d_Sr_snapshots;
