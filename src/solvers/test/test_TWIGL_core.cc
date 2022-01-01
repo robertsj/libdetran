@@ -53,6 +53,8 @@ typedef typename Operator_S::SP_operator          SP_operator;
 typedef EnergyDependentEigenLHS<_2D>                LHS_Operator_T;
 typedef MGTransportOperator<_2D>                    RHS_Operator_T;
 typedef MGTransportSolver<_2D> MGS;
+typedef DiffusionLossOperator::SP_lossoperator    SP_lossoperator;
+
 
 
 
@@ -330,7 +332,7 @@ InputDB::SP_input get_input()
   inp->put<int>("bc_zero_flux",                   0);
   inp->put<double>("ts_final_time",               0.6);
   inp->put<double>("ts_step_size",                0.001);
-  inp->put<double>("ts_step_macro",               0.1);
+  inp->put<double>("ts_step_macro",               0.001);
   inp->put<int>("ts_max_iters",                    1);
   inp->put<int>("ts_max_steps",                   1000);
   //inp->put<int>("ts_scheme",                      TS_2D::IMP);
@@ -486,7 +488,7 @@ int test_TWIGL_core(int argc, char *argv[])
 int test_TWIGL_core_ROM(int argc, char *argv[])
 {
   InputDB::SP_input inp =get_input();
-  bool transport = false; int perturbation = 2;
+  bool transport = false; int perturbation = 1;
   if (inp->get<std::string>("equation") != "diffusion") transport = true;
   TS_2D::SP_material mat(new TWIGLMaterial(perturbation, transport));
 
@@ -534,10 +536,8 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   else
   {
-    flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_diff_basis_r=20_diff";
-    precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_diff_basis_r=20_diff";
-//   flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_flux_basis_r=15";
-//   precursors_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_ramp_precursors_basis_r=15";
+    flux_basis = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_flux_diff_basis_r=20";
+    precursors_basis  = "/home/rabab/opt/detran/source/src/solvers/test/rom_basis/twigl_core_prec_diff_basis_r=20";
   }
 
   int r = 20;
@@ -567,26 +567,47 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   TransientSolver<_2D> R(inp, mesh, mat, basis_f, basis_p);
 
-  if (perturbation == 1)
+  if (perturbation == 1)  // ramp
   {
     int no = 5;
     double I[no]= {0.0, 0.1-0.001, 0.1, 0.2, 0.3};
-    // files containing the interpolation points
-    const char* mgs_projection = "Lr_fm_4_r=20.txt";
-    const char* sweep_projection = "Sr_fm_4_r=20.txt";
-    const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
-    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+    if(transport)
+    {
+      // files containing the interpolation points
+      const char* mgs_projection = "Lr_fm_4_r=20.txt";
+      char* sweep_projection = "Sr_fm_4_r=20.txt";
+      const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
+      //R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+    }
+
+    else
+    {
+      const char* mgs_projection = "Lr_fm_4_r=20_diff.txt";
+      char* sweep_projection = "Sr_fm_4_r=20.txt";
+      const char* delayedSweep_projection = "Src_fm_4_r=20.txt";
+      //R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+    }
+
   }
 
-  if (perturbation == 2)
+  if (perturbation == 2) //step
   {
     int no = 3;
     double I[no]= {0.0, 0.1-0.001, 0.1};
-    // files containing the interpolation points
-    const char* mgs_projection = "Lr_fm_4_r=20_step.txt";
-    const char* sweep_projection = "Sr_fm_4_r=20_step.txt";
-    const char* delayedSweep_projection = "Src_fm_4_r=20_step.txt";
-    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+
+    if(transport)
+    {
+      // files containing the interpolation points
+      const char* mgs_projection = "Lr_fm_4_r=20_step.txt";
+      const char* sweep_projection = "Sr_fm_4_r=20_step.txt";
+      const char* delayedSweep_projection = "Src_fm_4_r=20_step.txt";
+      //R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
+    }
+
+    else
+    {
+      const char* mgs_projection = "Lr_fm_4_r=20_step.txt";
+    }
   }
 
 
@@ -603,9 +624,9 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
   {
     if (perturbation ==1)
     {
-      flux_fname = "twigl_core_flux_rom_dd_interpolated";
-      power_fname = "twigl_core_power_rom_dd_interpolated";
-      spatial_power_fname = "twigl_core_spatial_power_dd_interpolated";
+      //flux_fname = "twigl_core_flux_rom_dd_interpolated_online_macro_01";
+      power_fname = "twigl_core_power_rom_dd_ref";
+      //spatial_power_fname = "twigl_core_spatial_power_dd_interpolated_online_macro_01";
     }
     else
     {
@@ -617,23 +638,23 @@ int test_TWIGL_core_ROM(int argc, char *argv[])
 
   else
   {
-    flux_fname = "twigl_core_flux_rom_fm=4_diff.txt";
-    power_fname = "twigl_core_power_rom_fm=4_diff.txt";
-    spatial_power_fname = "twigl_core_spatial_power_rom_fm=4.txt";
+    flux_fname = "twigl_core_flux_rom_fm=4_diff_interpolate_online_macro_01.txt";
+    power_fname = "twigl_core_power_rom_fm=4_diff_interpolate_online_macro_01.txt";
+    //spatial_power_fname = "twigl_core_spatial_power_rom_fm=4_interpolate.txt";
   }
 
 
-  SP_matrix flux;
-  flux = R.flux();
-  flux->print_matlab(flux_fname);
+//  SP_matrix flux;
+//  flux = R.flux();
+//  flux->print_matlab(flux_fname);
 
   SP_vector power;
   power = R.power();
   power->print_matlab(power_fname);
-
-  SP_matrix spatial_power;
-  spatial_power = R.spatial_power();
-  spatial_power->print_matlab(spatial_power_fname);
+//
+//  SP_matrix spatial_power;
+//  spatial_power = R.spatial_power();
+//  spatial_power->print_matlab(spatial_power_fname);
 
 
   time_t elapsed = end - begin;
@@ -706,7 +727,7 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   inp->put<double>("ts_step_size", dt);
 
   int no = 5; // number of interpolation points
-  double t_interp[no] = {0.0, 0.1-0.001, 0.1, 0.2,  0.3};
+  double t_interp[no] = {0.0, 0.1-dt, 0.1, 0.2,  0.3};
   // get only two snapshots, at t=0.1 and t=0.3
 
   callow::MatrixDense Lr_data(r*2*r*2, no);
@@ -716,63 +737,94 @@ int get_TWIGL_core_projections(int argc, char *argv[])
   for (int i=0; i<no; i++)
   {
     mat->update(t_interp[i], dt, 1, true);
-    SP_mg_solver mg_solver;
-    mg_solver = new FixedSourceManager<_2D>(inp, mat, mesh, true, true);
-    mg_solver->setup();
-    mg_solver->set_solver();
 
-    typename RHS_Operator_T::SP_operator L;
-    MGSolverGMRES<_2D>* mgs =
-    dynamic_cast<MGSolverGMRES<_2D>*>(&(*mg_solver->solver()));
-    Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
+    if (transport)
+    {
+      SP_mg_solver mg_solver;
+      mg_solver = new FixedSourceManager<_2D>(inp, mat, mesh, true, true);
+      mg_solver->setup();
+      mg_solver->set_solver();
 
-    SP_matrix_Base dL; //mg transport operator
-    SP_matrix_Base dS; // sweep operator
+      typename RHS_Operator_T::SP_operator L;
+      MGSolverGMRES<_2D>* mgs =
+      dynamic_cast<MGSolverGMRES<_2D>*>(&(*mg_solver->solver()));
+      Insist(mgs, "EigenGD requires GMRES for the MG problem to get the operator.");
 
-    SP_matrix Dr;
-    SP_matrix Sr;
-    SP_matrix Lr;
+      SP_matrix_Base dL; //mg transport operator
+      SP_matrix_Base dS; // sweep operator
 
-    Sr = new callow::MatrixDense(r*2, r*2);
-    Lr = new callow::MatrixDense(r*2, r*2);
-    Dr = new callow::MatrixDense(rc, r*2);
+      SP_matrix Dr;
+      SP_matrix Sr;
+      SP_matrix Lr;
 
-    // Transport operator
-    L = mgs->get_operator();
-    L->sweeper()->set_update_boundary(false);
-    dL = L;
+      Sr = new callow::MatrixDense(r*2, r*2);
+      Lr = new callow::MatrixDense(r*2, r*2);
+      Dr = new callow::MatrixDense(rc, r*2);
 
-    // MGSweep operator
-    dS = new Operator_S(mg_solver->state(),
+      // Transport operator
+      L = mgs->get_operator();
+      L->sweeper()->set_update_boundary(false);
+      dL = L;
+
+     // MGSweep operator
+     dS = new Operator_S(mg_solver->state(),
   		        mg_solver->boundary(),
   		                mgs->sweeper(),
   		                mgs->sweepsource(),
   		                0, false);
 
-    OperatorProjection Projector(1);
+     OperatorProjection Projector(1);
 
-    Projector.SetOperators(dL, basis_f);
-    Projector.Project(Lr);
+     Projector.SetOperators(dL, basis_f);
+     Projector.Project(Lr);
 
-    Projector.SetOperators(dS, basis_f);
-    Projector.Project(Sr);
+     Projector.SetOperators(dS, basis_f);
+     Projector.Project(Sr);
 
-    KineticMatrices<_2D> K(inp, mesh, mat, basis_f, basis_p);
-    Dr = K.delayed_production(dS);
+     KineticMatrices<_2D> K(inp, mesh, mat, basis_f, basis_p);
+     Dr = K.delayed_production(dS);
 
-    Lr_data.insert_col(i, Lr->values());
-    Sr_data.insert_col(i, Sr->values());
-    D_data.insert_col(i, Dr->values());
+     Lr_data.insert_col(i, Lr->values());
+     Sr_data.insert_col(i, Sr->values());
+     D_data.insert_col(i, Dr->values());
 
-//    if (i == 0) L->print_matlab("L0");
-//    if (i == 1) L->print_matlab("L1");
-//    if (i == 2) L->print_matlab("L2");
-//    if (i == 3) L->print_matlab("L3");
+    //    if (i == 0) L->print_matlab("L0");
+   //    if (i == 1) L->print_matlab("L1");
+   //    if (i == 2) L->print_matlab("L2");
+  //    if (i == 3) L->print_matlab("L3");
+  }
+
+  else
+  {
+	std::cout << t_interp[i] << "\n";
+    SP_lossoperator L(new DiffusionLossOperator(inp, mat, mesh, true, 0.0, false, 1.0, false));
+	OperatorProjection Projector(1);
+
+    SP_matrix_Base dL; //mg transport operator
+
+	dL = L;
+
+    SP_matrix Lr;
+	Lr = new callow::MatrixDense(r*2, r*2);
+
+	Projector.SetOperators(dL, basis_f);
+	Projector.Project(Lr);
+
+	Lr_data.insert_col(i, Lr->values());
+  }
  }
 
-  Lr_data.print_matlab("Lr_data_fm_4.txt");
-  Sr_data.print_matlab("Sr_data_fm_4.txt");
-  D_data.print_matlab("Dr_data_fm_4.txt");
+ if (transport)
+ {
+   Lr_data.print_matlab("Lr_data_fm_4_diff.txt");
+   Sr_data.print_matlab("Sr_data_fm_4_diff.txt");
+   D_data.print_matlab("Dr_data_fm_4_diff.txt");
+ }
+
+ else
+ {
+   Lr_data.print_matlab("Lr_data_fm_4_diff.txt");
+ }
 
  return 0;
 }

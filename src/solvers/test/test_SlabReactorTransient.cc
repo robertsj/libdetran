@@ -62,7 +62,7 @@ InputDB::SP_input get_input()
   inp->put<int>("ts_output",                      0);
   inp->put<int>("ts_monitor_level",               1);
   inp->put<int>("ts_no_extrapolation",            0);
-  inp->put<int>("ts_max_iters",             10);
+  inp->put<int>("ts_max_iters",             1);
   inp->put<double>("ts_tolerance",          1.0e-12);
   inp->put<string>("eigen_solver",                "arnoldi");
   inp->put<string>("outer_solver",                 "GMRES");
@@ -283,8 +283,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_dd";
     XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_dd";
     temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_dd";
-    flux_fname = "1D_flux_rom_tr2.txt";
-   	power_fname = "1D_power_rom_tr2.txt";
+    flux_fname = "1D_flux_rom_tr2_.txt";
+   	power_fname = "1D_power_rom_tr2_.txt";
   }
 
   else
@@ -354,14 +354,13 @@ int test_SlabReactor_ROM(int argc, char *argv[])
  // Transient
  //-------------------------------------------------------------------------//
 
-  bool interpolate = true;
+  bool interpolate = false;
   time_t begin, end;
   time(&begin);
   TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
 
   if (perturbation == 2) R.set_multiphysics( mat_slab->physics(),
-                         update_T_rhs,
-  					    basis_T,
+                         update_T_rhs,  basis_T,
                         (void *) mat_slab.bp());
 
 
@@ -374,20 +373,20 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     const char* sweep_projection = "1D_Sr_r=15.txt";
     const char* delayedSweep_projection = "1D_Src_r=15.txt";
     flux_fname = "1D_flux_interpolated_tr1.txt";
-    power_fname = "1D_power_interpolated_tr1.txt";
+    power_fname = "1D_power_rom_tr2_noiteraions";
 
 //    int no = 3001;
 //    double I[no];
 //    for (int i = 0; i < no; i++) I[i] = 0.001*i;
 //
 //    R.set_ProjectonInterpolate(mgs_projection, sweep_projection, delayedSweep_projection, no, I);
-    R.set_ProjectonInterpolate();
+      R.set_ProjectonInterpolate();
   }
 
   else if (interpolate && !transport)
   {
-	flux_fname = "1D_flux_diff_interpolated.txt";
-	power_fname = "1D_power_diff_interpolated.txt";
+	  flux_fname = "1D_flux_diff_interpolated_online_micro_macro=1.txt";
+	  power_fname = "1D_power_diff_interpolated_online_micro_macro=1.txt";
 
     R.set_ProjectonInterpolate();
   }
