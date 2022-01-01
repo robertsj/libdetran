@@ -283,8 +283,6 @@ void TransientSolver<D>::Construct_Operator()
       d_delayed_production_L = d_delayed_production;
     }
   }
-
-  d_Lr->print_matlab("Diff_matrix.txt");
 }
 
 //---------------------------------------------------------------------//
@@ -338,7 +336,7 @@ void TransientSolver<D>::Refersh_Operator(double t)
 	                 0, false);
 
     d_US = new callow::MatrixDense(d_rf, d_rf);
-	Projector.SetOperators(d_S, d_flux_basis);
+	  Projector.SetOperators(d_S, d_flux_basis);
     Projector.Project(d_US);
 
     KineticMatrices<D> K(d_inp, d_mesh, d_material, d_flux_basis, d_precursors_basis);
@@ -350,18 +348,17 @@ void TransientSolver<D>::Refersh_Operator(double t)
   // project if not using deim or not using interpolation
   if (!deim_flag )
   {
-	d_Lr = new callow::MatrixDense(d_rf, d_rf);
-	Projector.SetOperators(d_L, d_flux_basis);
-	Projector.Project(d_Lr);
-
+	  d_Lr = new callow::MatrixDense(d_rf, d_rf);
+	  Projector.SetOperators(d_L, d_flux_basis);
+	  Projector.Project(d_Lr);
   }
 
   // modify the sub-matrix of A that changes
   for (int i=0; i<d_rf; i++)
   {
-	for (int j=0; j<d_rf; j++)
+	  for (int j=0; j<d_rf; j++)
     {
-	  (*d_A)(i , j) = (*d_Lr)(i , j);
+	    (*d_A)(i , j) = (*d_Lr)(i , j);
     }
   }
 }
@@ -377,7 +374,7 @@ void TransientSolver<D>::update_RHS()
   for (int i=0; i<d_rc; i++)
   {
     x[i] = (*d_sol0_r)[i+d_rf];
-	(*d_RHS)(i+d_rf) = (*d_sol0_r)[i+d_rf];
+	  (*d_RHS)(i+d_rf) = (*d_sol0_r)[i+d_rf];
   }
 
   d_delayed_production->multiply(x, b);
@@ -387,28 +384,28 @@ void TransientSolver<D>::update_RHS()
   if (d_equation == "dd")
   {
     Vector b2(d_rf, 0.0);
-	Vector x2(d_rf, 0.0);
-	for (int g=0; g<d_number_groups; g++)
-	{
-	  for (int i=0; i<rg; i++)
+    Vector x2(d_rf, 0.0);
+	  for (int g=0; g<d_number_groups; g++)
 	  {
-	    x2[i+g*rg] = (*d_sol0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+	    for (int i=0; i<rg; i++)
+	    {
+	      x2[i+g*rg] = (*d_sol0_r)[i+g*rg]/(d_material->velocity(g)*d_dt);
+	    }
 	  }
-	}
 
-	d_US->multiply(x2, b2);
+	  d_US->multiply(x2, b2);
 
-	for (int i=0; i<d_rf; i++) (*d_RHS)(i) = b2[i] + b[i];
+	  for (int i=0; i<d_rf; i++) (*d_RHS)(i) = b2[i] + b[i];
   }
 
   else
   {
     for (int g=0; g<d_number_groups; g++)
-	{
-	  for (int i=0; i<rg; i++)
-		(*d_RHS)(i+g*rg) =
+	  {
+	    for (int i=0; i<rg; i++)
+		  (*d_RHS)(i+g*rg) =
 			(*d_sol0_r)(i+g*rg)/(d_material->velocity(g)*d_dt) + b[i+g*rg];
-	}
+	  }
   }
 }
 
@@ -440,12 +437,12 @@ void TransientSolver<D>::step(int step_no, double t)
       if (d_equation == "dd")
       {
         for (int i=0; i<d_rf; i++)
-    	{
-    	  for (int j=0; j<d_rf; j++)
     	  {
-    	    (*d_US_R)(i, j) = (*d_US)(i, j);
-    	  }
-    	}
+    	    for (int j=0; j<d_rf; j++)
+    	    {
+    	      (*d_US_R)(i, j) = (*d_US)(i, j);
+    	    }
+     	 }
 
         for (int k=0; k<d_rc; k++)
         {
@@ -462,65 +459,64 @@ void TransientSolver<D>::step(int step_no, double t)
       {
         t0 = t;
         std::cout << "macro at " << t << "\n";
-	    for (int i=0; i<d_rf; i++)
-	    {
-	      for (int j=0; j<d_rf; j++)
+	      for (int i=0; i<d_rf; i++)
+	      {
+	        for (int j=0; j<d_rf; j++)
           {
-	        (*d_L_L)(i, j) = (*d_L_R)(i, j);
+	          (*d_L_L)(i, j) = (*d_L_R)(i, j);
+	        }
+	      }
+	      if (d_equation == "dd")
+        {
+	        for (int i=0; i<d_rf; i++)
+	        {
+            for (int j=0; j<d_rf; j++)
+            {
+              (*d_US_L)(i, j) = (*d_US_R)(i, j);
+            }
+          }
+
+	       for (int k=0; k<d_rc; k++)
+	       {
+	         for (int i=0; i<d_rf; i++)
+	         {
+	          (*d_delayed_production_L)(i, k) = (*d_delayed_production_R)(i, k);
+	         }
+	       }
+	     }
+
+	    d_material->update(t+ d_dt_macro, d_dt, 1, true);
+      Refersh_Operator(t+ d_dt_macro);
+
+      for (int i=0; i<d_rf; i++)
+      {
+	      for (int j=0; j<d_rf; j++)
+	      {
+	        (*d_L_R)(i, j) = (*d_Lr)(i, j);
 	      }
 	    }
 	    if (d_equation == "dd")
-        {
-	    for (int i=0; i<d_rf; i++)
-	    {
-          for (int j=0; j<d_rf; j++)
-          {
-            (*d_US_L)(i, j) = (*d_US_R)(i, j);
-          }
-        }
-
-	    for (int k=0; k<d_rc; k++)
 	    {
 	      for (int i=0; i<d_rf; i++)
 	      {
-	        (*d_delayed_production_L)(i, k) = (*d_delayed_production_R)(i, k);
+	        for (int j=0; j<d_rf; j++)
+	        {
+	          (*d_US_R)(i, j) = (*d_US)(i, j);
+	        }
 	      }
-	     }
-	   }
 
-	   d_material->update(t+ d_dt_macro, d_dt, 1, true);
-       Refersh_Operator(t+ d_dt_macro);
-
-       for (int i=0; i<d_rf; i++)
-       {
-	     for (int j=0; j<d_rf; j++)
-	     {
-	       (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	     }
-	   }
-	   if (d_equation == "dd")
-	   {
-	     for (int i=0; i<d_rf; i++)
-	     {
-	       for (int j=0; j<d_rf; j++)
-	       {
-	         (*d_US_R)(i, j) = (*d_US)(i, j);
-	       }
-	     }
-
-	     for (int k=0; k<d_rc; k++)
-	     {
-	       for (int i=0; i<d_rf; i++)
-	       {
-	         (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
-	       }
-	     }
-	   }
-      }
-     }
-     InterpolateProjection(t);
+	      for (int k=0; k<d_rc; k++)
+	      {
+	        for (int i=0; i<d_rf; i++)
+	        {
+	          (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
+	        }
+	      }
+	    }
+    }
+   }
+   InterpolateProjection(t);
   }
-
   else if (d_projection_interpolate)
   {
 	  InterpolateProjection(t);
@@ -609,6 +605,8 @@ void TransientSolver<D>::Solve(SP_state initial_state)
  }
 
   if (d_multiphysics) d_T->print_matlab("1D_Slab_T.txt");
+  //XS->print_matlab("cross_section_macro_micro=10_noiteration.txt");
+  XS->print_matlab("cross_section_rom_noiteration.txt");
 }
 
 //------------------------------------------------------------------------------------//
@@ -649,6 +647,7 @@ void TransientSolver<D>::reconstruct(int step)
     (*d_spatial_power)(cell, step+1) = phi[cell]*d_material->sigma_f(m, 0) +
                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
     (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
+    (*XS)(cell, step+1) = d_material->sigma_a(m, 0);
   }
 }
 
@@ -885,13 +884,13 @@ set_multiphysics(SP_multiphysics ic,
 	{
 	  for (int j=0; j<r2; j++)
 	  {
-		double v = 0.0;
-        for (int cell=0; cell<d_num_cells; cell++)
-        {
-          v += (*U_multiphysics)(cell, j)*(*d_flux_basis)(cell+g*d_num_cells, i+g*r1)*d_material->sigma_f(cell, g);
-        }
+		  double v = 0.0;
+      for (int cell=0; cell<d_num_cells; cell++)
+      {
+        v += (*U_multiphysics)(cell, j)*(*d_flux_basis)(cell+g*d_num_cells, i+g*r1)*d_material->sigma_f(cell, g);
+      }
 
-        TF->insert(j, i, v);
+      TF->insert(j, i, v);
 	  }
 	}
 
