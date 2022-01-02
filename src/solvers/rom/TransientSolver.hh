@@ -308,7 +308,7 @@ private:
   /// Construct matrix
   void Construct_Operator();
   /// Update the operator 
-  void Refersh_Operator(double);
+  void Refresh_Operator();
   /// Reconstruct the full order solution
   void reconstruct(int i);
   /// Working multiphysics vector

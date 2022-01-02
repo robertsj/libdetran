@@ -288,7 +288,7 @@ void TransientSolver<D>::Construct_Operator()
 //---------------------------------------------------------------------//
 
 template <class D>
-void TransientSolver<D>::Refersh_Operator(double t)
+void TransientSolver<D>::Refresh_Operator()
 {
   OperatorProjection Projector(1);
 
@@ -425,7 +425,7 @@ void TransientSolver<D>::step(int step_no, double t)
     {
       d_material->update(d_dt_macro, d_dt, 1, true);
 
-      Refersh_Operator(d_dt_macro);
+      Refresh_Operator();
 
       for (int i=0; i<d_rf; i++)
       {
@@ -486,7 +486,7 @@ void TransientSolver<D>::step(int step_no, double t)
 	     }
 
 	    d_material->update(t+ d_dt_macro, d_dt, 1, true);
-      Refersh_Operator(t+ d_dt_macro);
+      Refresh_Operator();
 
       for (int i=0; i<d_rf; i++)
       {
@@ -515,6 +515,7 @@ void TransientSolver<D>::step(int step_no, double t)
 	    }
     }
    }
+
    InterpolateProjection(t);
   }
   else if (d_projection_interpolate)
@@ -525,7 +526,7 @@ void TransientSolver<D>::step(int step_no, double t)
   else
   {
     d_material->update(t, d_dt, 1, true);
-    Refersh_Operator(t);
+    Refresh_Operator();
   }
 
   if (d_equation == "dd")  update_RHS();
