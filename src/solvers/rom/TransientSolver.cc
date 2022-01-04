@@ -103,6 +103,7 @@ TransientSolver<D>::TransientSolver(SP_input inp, SP_mesh mesh, SP_material mate
 
   // temporary to store the cross section in case there is feedback
   XS = new callow::MatrixDense(d_num_cells, d_number_steps+1);
+  XS_1 = new callow::MatrixDense(d_num_cells, d_number_steps+1);
 
 }
 
@@ -442,7 +443,7 @@ void TransientSolver<D>::step(int step_no, double t)
     	    {
     	      (*d_US_R)(i, j) = (*d_US)(i, j);
     	    }
-     	 }
+     	  }
 
         for (int k=0; k<d_rc; k++)
         {
@@ -459,11 +460,14 @@ void TransientSolver<D>::step(int step_no, double t)
       {
         t0 = t;
         std::cout << "macro at " << t << "\n";
+        d_material->update(t, d_dt, 1, true);
+        Refresh_Operator();
+
 	      for (int i=0; i<d_rf; i++)
 	      {
 	        for (int j=0; j<d_rf; j++)
           {
-	          (*d_L_L)(i, j) = (*d_L_R)(i, j);
+	          (*d_L_L)(i, j) = (*d_Lr)(i, j);
 	        }
 	      }
 	      if (d_equation == "dd")
@@ -472,38 +476,39 @@ void TransientSolver<D>::step(int step_no, double t)
 	        {
             for (int j=0; j<d_rf; j++)
             {
-              (*d_US_L)(i, j) = (*d_US_R)(i, j);
+              (*d_US_L)(i, j) = (*d_US)(i, j);
             }
           }
 
-	       for (int k=0; k<d_rc; k++)
-	       {
-	         for (int i=0; i<d_rf; i++)
-	         {
-	          (*d_delayed_production_L)(i, k) = (*d_delayed_production_R)(i, k);
-	         }
-	       }
-	     }
-
-	    d_material->update(t+ d_dt_macro, d_dt, 1, true);
-      Refresh_Operator();
-
-      for (int i=0; i<d_rf; i++)
-      {
-	      for (int j=0; j<d_rf; j++)
-	      {
-	        (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	      }
-	    }
-	    if (d_equation == "dd")
-	    {
-	      for (int i=0; i<d_rf; i++)
-	      {
-	        for (int j=0; j<d_rf; j++)
+	        for (int k=0; k<d_rc; k++)
 	        {
-	          (*d_US_R)(i, j) = (*d_US)(i, j);
+	          for (int i=0; i<d_rf; i++)
+	          {
+	            (*d_delayed_production_L)(i, k) = (*d_delayed_production)(i, k);
+	          }
 	        }
 	      }
+
+	     d_material->update(t+d_dt_macro, d_dt, 1, true);
+
+       Refresh_Operator();
+
+       for (int i=0; i<d_rf; i++)
+       {
+	       for (int j=0; j<d_rf; j++)
+	       {
+	         (*d_L_R)(i, j) = (*d_Lr)(i, j);
+	       }
+	     }
+	     if (d_equation == "dd")
+	     {
+	       for (int i=0; i<d_rf; i++)
+	       {
+	         for (int j=0; j<d_rf; j++)
+	         {
+	           (*d_US_R)(i, j) = (*d_US)(i, j);
+	         }
+	       }
 
 	      for (int k=0; k<d_rc; k++)
 	      {
@@ -514,9 +519,9 @@ void TransientSolver<D>::step(int step_no, double t)
 	      }
 	    }
     }
-   }
+  }
 
-   InterpolateProjection(t);
+  InterpolateProjection(t);
   }
   else if (d_projection_interpolate)
   {
@@ -545,7 +550,6 @@ void TransientSolver<D>::step(int step_no, double t)
   {
     update_multiphysics(t, d_dt, 1, Temp_State_basis);
   }
-
 }
 
 //------------------------------------------------------------------------------------//
@@ -606,8 +610,9 @@ void TransientSolver<D>::Solve(SP_state initial_state)
  }
 
   if (d_multiphysics) d_T->print_matlab("1D_Slab_T.txt");
-  //XS->print_matlab("cross_section_macro_micro=10_noiteration.txt");
-  XS->print_matlab("cross_section_rom_noiteration.txt");
+  XS->print_matlab("cross_section_macro_micro=5_iteration.txt");
+  XS_1->print_matlab("thermal_cross_rom_iteration.txt");
+
 }
 
 //------------------------------------------------------------------------------------//
@@ -649,6 +654,8 @@ void TransientSolver<D>::reconstruct(int step)
                phi[cell + d_num_cells]*d_material->sigma_f(m, 1) ;
     (*d_power)[step+1] +=  (*d_spatial_power)(cell, step+1);
     (*XS)(cell, step+1) = d_material->sigma_a(m, 0);
+    (*XS_1)(cell, step+1) = d_material->sigma_a(m, 1);
+
   }
 }
 
@@ -722,8 +729,6 @@ void TransientSolver<D>::InterpolateProjection(double t)
 {
   if (d_projection_interpolate_online)
   {
-	std::cout << "t= " << t << "\n";
-
     for (int i=0; i<d_rf; i++)
     {
       for (int j=0; j<d_rf; j++)
@@ -733,72 +738,73 @@ void TransientSolver<D>::InterpolateProjection(double t)
       }
     }
 
-   if (d_equation == "dd")
-   {
-     for (int k=0; k<d_rc; k++)
-     {
-       for (int i=0; i<d_rf; i++)
-       {
-         (*d_delayed_production)(i, k) = interpolate(t0, t0+d_dt_macro, (*d_delayed_production_L)(i, k), (*d_delayed_production_R)(i, k), t, false);
-       }
+    if (d_equation == "dd")
+    {
+      for (int k=0; k<d_rc; k++)
+      {
+        for (int i=0; i<d_rf; i++)
+        {
+          (*d_delayed_production)(i, k) = interpolate(t0, t0+d_dt_macro, (*d_delayed_production_L)(i, k), (*d_delayed_production_R)(i, k), t, false);
+        }
+      }
     }
-   }
- }
+  }
 
- else if (d_projection_interpolate)
- {
-   std::cout << "t= " << t << "\n";
-   int lower = 0;
-   int upper = 0;
+  else if (d_projection_interpolate)
+  {
+    std::cout << "t= " << t << "\n";
+    int lower = 0;
+    int upper = 0;
 
-   for (int i=0; i<d_I; i++)
-   {
-     if (t_interp[i] <= t && t <= t_interp[i+1]+1E-6 )
-     {
-       lower = i;
-       upper = i+1;
-       break;
-     }
-   }
-   //
-   if (t - t_interp[d_I-1] < 0)
-   {
-     double t1 = t_interp[lower];
-     double t2 = t_interp[upper];
+    for (int i=0; i<d_I; i++)
+    {
+      if (t_interp[i] <= t && t <= t_interp[i+1]+1E-6 )
+      {
+        lower = i;
+        upper = i+1;
+        break;
+      }
+    }
+    //
+    if (t - t_interp[d_I-1] < 0)
+    {
+      double t1 = t_interp[lower];
+      double t2 = t_interp[upper];
 
-   for (int i=0; i<d_rf; i++)
-   {
-     for (int j=0; j<d_rf; j++)
-     {
-       int c = i*d_rf + j;
-       (*d_Lr)(j, i) = interpolate(t1, t2, mgsr[c][lower], mgsr[c][upper], t, true);
-       if (d_equation =="dd") (*d_US)(j, i) = interpolate(t1, t2, Sr[c][lower], Sr[c][upper], t, true);
-     }
-   }
+      for (int i=0; i<d_rf; i++)
+      {
+        for (int j=0; j<d_rf; j++)
+        {
+          int c = i*d_rf + j;
+          (*d_Lr)(j, i) = interpolate(t1, t2, mgsr[c][lower], mgsr[c][upper], t, true);
+          if (d_equation =="dd") (*d_US)(j, i) = interpolate(t1, t2, Sr[c][lower], Sr[c][upper], t, true);
+        }
+      }
 
-   if (d_equation =="dd")
-   {
-     for (int k=0; k<d_rc; k++)
-     {
-       for (int i=0; i<d_rf; i++)
-       {
-         int c = k*d_rf + i;
-         (*d_delayed_production)(i, k) = interpolate(t1, t2, Src[c][lower], Src[c][upper], t, true);
-       }
-     }
-   }
-   }
-   else
-   {
-     for (int i=0; i<d_rf; i++)
-	 {
-	   for (int j=0; j<d_rf; j++)
-	   {
-	     int c = i*d_rf + j;
-	     (*d_Lr)(j, i) = mgsr[c][d_I-1];
-	     if (d_equation =="dd") (*d_US)(j, i) = Sr[c][d_I-1];
-	   }
-	 }
+      if (d_equation =="dd")
+      {
+        for (int k=0; k<d_rc; k++)
+        {
+          for (int i=0; i<d_rf; i++)
+          {
+            int c = k*d_rf + i;
+            (*d_delayed_production)(i, k) = interpolate(t1, t2, Src[c][lower], Src[c][upper], t, true);
+          }
+        }
+      }
+    }
+
+    else
+    {
+      for (int i=0; i<d_rf; i++)
+	    {
+	      for (int j=0; j<d_rf; j++)
+	      {
+	        int c = i*d_rf + j;
+	        (*d_Lr)(j, i) = mgsr[c][d_I-1];
+	        if (d_equation =="dd") (*d_US)(j, i) = Sr[c][d_I-1];
+	      }
+	    }
 
      if (d_equation =="dd")
      {
@@ -814,6 +820,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
    }
  }
 
+ // update the main operator
  for (int i=0; i<d_rf; i++)
  {
    for (int j=0; j<d_rf; j++)

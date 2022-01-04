@@ -327,6 +327,8 @@ private:
   SP_matrix multiphysics_basis;
 
   SP_matrix XS;
+  SP_matrix XS_1;
+
 
   double** mgsr;
 
