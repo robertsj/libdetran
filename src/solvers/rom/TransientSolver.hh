@@ -363,7 +363,9 @@ private:
 
   void update_RHS_dd();
 
+  void update_right_operators(double t);
 
+  void update_left_operators(double t);
 
 };
 

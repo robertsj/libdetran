@@ -113,6 +113,7 @@ template <class D>
 void TransientSolver<D>::initialize_precursors()
 {
   d_material->update(0.0, 0, 1, false);
+
   d_fissionsource = new FissionSource(d_state, d_mesh, d_material);
   d_fissionsource->update();
 
@@ -458,80 +459,24 @@ void TransientSolver<D>::step(int step_no, double t)
     {
       if (macro==0)
       {
-        t0 = t;
-        std::cout << "macro at " << t << "\n";
-        d_material->update(t, d_dt, 1, true);
-        Refresh_Operator();
-
-	      for (int i=0; i<d_rf; i++)
-	      {
-	        for (int j=0; j<d_rf; j++)
-          {
-	          (*d_L_L)(i, j) = (*d_Lr)(i, j);
-	        }
-	      }
-	      if (d_equation == "dd")
-        {
-	        for (int i=0; i<d_rf; i++)
-	        {
-            for (int j=0; j<d_rf; j++)
-            {
-              (*d_US_L)(i, j) = (*d_US)(i, j);
-            }
-          }
-
-	        for (int k=0; k<d_rc; k++)
-	        {
-	          for (int i=0; i<d_rf; i++)
-	          {
-	            (*d_delayed_production_L)(i, k) = (*d_delayed_production)(i, k);
-	          }
-	        }
-	      }
-
-	     d_material->update(t+d_dt_macro, d_dt, 1, true);
-
-       Refresh_Operator();
-
-       for (int i=0; i<d_rf; i++)
-       {
-	       for (int j=0; j<d_rf; j++)
-	       {
-	         (*d_L_R)(i, j) = (*d_Lr)(i, j);
-	       }
-	     }
-	     if (d_equation == "dd")
-	     {
-	       for (int i=0; i<d_rf; i++)
-	       {
-	         for (int j=0; j<d_rf; j++)
-	         {
-	           (*d_US_R)(i, j) = (*d_US)(i, j);
-	         }
-	       }
-
-	      for (int k=0; k<d_rc; k++)
-	      {
-	        for (int i=0; i<d_rf; i++)
-	        {
-	          (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
-	        }
-	      }
-	    }
+        update_left_operators(t);
+        update_right_operators(t);
+      }
     }
-  }
 
-  InterpolateProjection(t);
-  }
-  else if (d_projection_interpolate)
-  {
-	  InterpolateProjection(t);
-  }
-
-  else
-  {
     d_material->update(t, d_dt, 1, true);
-    Refresh_Operator();
+    InterpolateProjection(t);
+
+    }
+    else if (d_projection_interpolate)
+    {
+	    InterpolateProjection(t);
+    }
+
+    else
+    {
+      d_material->update(t, d_dt, 1, true);
+      Refresh_Operator();
   }
 
   if (d_equation == "dd")  update_RHS();
@@ -610,7 +555,7 @@ void TransientSolver<D>::Solve(SP_state initial_state)
  }
 
   if (d_multiphysics) d_T->print_matlab("1D_Slab_T.txt");
-  XS->print_matlab("cross_section_macro_micro=5_iteration.txt");
+  XS->print_matlab("cross_section_macro_micro=10_iteration.txt");
   XS_1->print_matlab("thermal_cross_rom_iteration.txt");
 
 }
@@ -734,7 +679,7 @@ void TransientSolver<D>::InterpolateProjection(double t)
       for (int j=0; j<d_rf; j++)
       {
         (*d_Lr)(j, i) = interpolate(t0, t0+d_dt_macro, (*d_L_L)(j, i), (*d_L_R)(j, i), t, false);
-        (*d_US)(j, i) = interpolate(t0, t0+d_dt_macro, (*d_US_L)(j, i), (*d_US_R)(j, i), t, false);
+        if (d_equation == "dd") (*d_US)(j, i) = interpolate(t0, t0+d_dt_macro, (*d_US_L)(j, i), (*d_US_R)(j, i), t, false);
       }
     }
 
@@ -995,6 +940,79 @@ bool TransientSolver<D>::check_convergence()
 
 }
 
+
+
+template <class D>
+void TransientSolver<D>::update_right_operators(double t)
+{
+  update_multiphysics(t+d_dt_macro, d_dt_macro, 1, Temp_State_basis);
+
+  d_material->update(t+d_dt_macro, d_dt, 1, true);
+
+  Refresh_Operator();
+
+  for (int i=0; i<d_rf; i++)
+  {
+    for (int j=0; j<d_rf; j++)
+    {
+      (*d_L_R)(i, j) = (*d_Lr)(i, j);
+    }
+  }
+
+  if (d_equation == "dd")
+  {
+    for (int i=0; i<d_rf; i++)
+    {
+      for (int j=0; j<d_rf; j++)
+      {
+        (*d_US_R)(i, j) = (*d_US)(i, j);
+      }
+   }
+
+   for (int k=0; k<d_rc; k++)
+   {
+    for (int i=0; i<d_rf; i++)
+    {
+      (*d_delayed_production_R)(i, k) = (*d_delayed_production)(i, k);
+    }
+  }
+ }
+}
+
+template <class D>
+void TransientSolver<D>::update_left_operators(double t)
+{
+  t0 = t;
+  std::cout << "macro at " << t << "\n";
+  d_material->update(t, d_dt, 1, true);
+  Refresh_Operator();
+
+  for (int i=0; i<d_rf; i++)
+  {
+    for (int j=0; j<d_rf; j++)
+    {
+      (*d_L_L)(i, j) = (*d_Lr)(i, j);
+    }
+  }
+  if (d_equation == "dd")
+  {
+    for (int i=0; i<d_rf; i++)
+    {
+      for (int j=0; j<d_rf; j++)
+      {
+        (*d_US_L)(i, j) = (*d_US)(i, j);
+      }
+    }
+
+   for (int k=0; k<d_rc; k++)
+   {
+     for (int i=0; i<d_rf; i++)
+     {
+        (*d_delayed_production_L)(i, k) = (*d_delayed_production)(i, k);
+      }
+    }
+  }
+}
 //---------------------------------------------------------------------------------//
 //----------------------------------------------------------------------------//
 // EXPLICIT INSTANTIATIONS
