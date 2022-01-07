@@ -62,7 +62,7 @@ InputDB::SP_input get_input()
   inp->put<int>("ts_output",                      0);
   inp->put<int>("ts_monitor_level",               1);
   inp->put<int>("ts_no_extrapolation",            0);
-  inp->put<int>("ts_max_iters",             1);
+  inp->put<int>("ts_max_iters",             1000);
   inp->put<double>("ts_tolerance",          1.0e-12);
   inp->put<string>("eigen_solver",                "arnoldi");
   inp->put<string>("outer_solver",                 "GMRES");
@@ -289,12 +289,12 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   else
   {
-    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_diff_delayed";
-    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff_delayed";
-    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff_delayed)";
-    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_delayed";
+    flux_basis = "./../../../source/src/solvers/test/rom_basis/1D_flux_basis_diff";
+    precursors_basis = "./../../../source/src/solvers/test/rom_basis/1D_prec_basis_diff";
+    XS_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_cross_section_basis_diff";
+    temperature_basis = "./../../../source/src/solvers/test/rom_basis/1D_core_temperature_basis_diff";
     flux_fname = "1D_flux_rom_diff_tr2.txt";
-   	power_fname = "1D_power_rom_diff_t2.txt";
+   	power_fname = "1D_power_rom_diff_tr2.txt";
   }
 
 
@@ -354,7 +354,7 @@ int test_SlabReactor_ROM(int argc, char *argv[])
  // Transient
  //-------------------------------------------------------------------------//
 
-  bool interpolate = false;
+  bool interpolate = true;
   time_t begin, end;
   time(&begin);
   TransientSolver<_1D> R(inp, mesh, mat, basis_f, basis_p);
@@ -372,8 +372,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
     const char* mgs_projection = "1D_Lr_r=15.txt";
     const char* sweep_projection = "1D_Sr_r=15.txt";
     const char* delayedSweep_projection = "1D_Src_r=15.txt";
-    flux_fname = "1D_flux_interpolated_tr1.txt";
-    power_fname = "1D_power_rom_tr2_noiteraions";
+    flux_fname = "1D_flux_interpolated_tr2.txt";
+    power_fname = "1D_power_tr2_interolated.txt";
 
 //    int no = 3001;
 //    double I[no];
@@ -385,8 +385,8 @@ int test_SlabReactor_ROM(int argc, char *argv[])
 
   else if (interpolate && !transport)
   {
-	  flux_fname = "1D_flux_diff_interpolated_online_micro_macro=1.txt";
-	  power_fname = "1D_power_diff_interpolated_online_micro_macro=1.txt";
+	  flux_fname = "1D_flux_diff_interpolated_micro_macro=10.txt";
+	  power_fname = "1D_power_diff_interpolated_micro_macro=10.txt";
 
     R.set_ProjectonInterpolate();
   }

@@ -131,7 +131,9 @@ class SlabMaterial: public TimeDependentMaterial
 	d_physics->variable(0).resize(d_mesh->number_cells(), 300.0);
 
 	initialize_materials();
-  }
+
+	DEIM_flag = false;
+}
 
   //---------------------------------------------------------------------------//
 
@@ -174,24 +176,24 @@ class SlabMaterial: public TimeDependentMaterial
         set_sigma_t(i, 1, xs_t[m][1]);
       }
       // set absorption cross section in control rod cells
-     // this is the one that moves
+      // this is the one that moves
       else if (m == 2)
-     {
-       set_sigma_t(i, 0, xs_t[m][0]);
-       set_sigma_t(i, 1, xt_perturbed(0));
-     }
-     // this one stays in this position
-     else if (m == 3)
-     {
-       set_sigma_t(i, 0, xs_t[m][0]);
-       set_sigma_t(i, 1, compute_xs_t(0.25));
-     }
+      {
+        set_sigma_t(i, 0, xs_t[m][0]);
+        set_sigma_t(i, 1, xt_perturbed(0));
+      }
+      // this one stays in this position
+      else if (m == 3)
+      {
+        set_sigma_t(i, 0, xs_t[m][0]);
+        set_sigma_t(i, 1, compute_xs_t(0.25));
+      }
 
-     for (int p=0; p < 8; p++)
-     {
+      for (int p=0; p < 8; p++)
+      {
        set_chi_d(i, p, 0, 1);
-     }
-     compute_sigma_a();
+      }
+      compute_sigma_a();
     }
 
     for (int p=0; p < 8; p++)
@@ -218,13 +220,12 @@ class SlabMaterial: public TimeDependentMaterial
 
     vec_dbl &T = d_physics->variable(0);
 
-    if (rom_flag)
+    if (DEIM_flag)
     {
-      int r = r_deim;
       double v;
       int cell;
-      d_T_deim = new callow::Vector(r, 0.0);
-  	  for (int i=0; i<r; i++)
+      d_T_deim = new callow::Vector(r_deim, 0.0);
+  	  for (int i=0; i<r_deim; i++)
   	  {
   	    cell = l[i];
   	    v = 0.0;
@@ -239,7 +240,7 @@ class SlabMaterial: public TimeDependentMaterial
         (*d_T_deim)[i] = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(v) - std::sqrt(300.0)));
       }
 
-  	  d_c_deim = new callow::Vector(r, 0.0);
+  	  d_c_deim = new callow::Vector(r_deim, 0.0);
   	  d_solver_deim->solve(*d_T_deim, *d_c_deim);
     }
 
@@ -260,28 +261,28 @@ class SlabMaterial: public TimeDependentMaterial
       // update the FAST cross section
       double sigma_a1;
 
-      if (rom_flag) // use deim
+      if (DEIM_flag) // use deim
       {
         int r = r_deim;
-    	sigma_a1 = 0.0;
-    	for (int k=0; k<r; k++)
-    	{
-    	  sigma_a1 += (*DEIM_basis)(i, k)*(*d_c_deim)[k];
-    	}
+    	  sigma_a1 = 0.0;
+    	  for (int k=0; k<r; k++)
+    	  {
+    	    sigma_a1 += (*DEIM_basis)(i, k)*(*d_c_deim)[k];
+    	  }
 
-    	double delta_1  = sigma_a1 -  xs_a[m][0];
+    	  double delta_1  = sigma_a1 -  xs_a[m][0];
 
-    	if (d_flag)
-    	{
-    	  if (m ==1) set_sigma_t(i, 0, xs_t[m][0]);
-    	  if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-    	  set_sigma_a(i, 0, sigma_a1 );
-    	}
-    	else
-    	{
-    	  if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
-    	  if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-    	  set_sigma_a(i, 0, sigma_a1);
+    	  if (d_flag)
+    	  {
+    	    if (m ==1) set_sigma_t(i, 0, xs_t[m][0]);
+    	    if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+    	    set_sigma_a(i, 0, sigma_a1 );
+    	  }
+    	  else
+    	  {
+    	    if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+    	    if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+    	    set_sigma_a(i, 0, sigma_a1);
         }
       }
 
@@ -298,15 +299,24 @@ class SlabMaterial: public TimeDependentMaterial
       {
         if (m != 0)  // fuel materials
         {
-          sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
+          if (rom_flag)
+          {
+            double T_cell = 0;
+            for (int c=0; c<U_T->number_columns(); c++)
+            {
+              T_cell += (*U_T)(i, c)*T[c];
+            }
+
+            std::cout << T_cell << "\n";
+            sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T_cell) - std::sqrt(300.0)));
+          }
+
+          else sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
           double delta_1  = sigma_a1 - xs_a[m][0];
 
-          if (d_transport)
-          {
-            if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
-            if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-            set_sigma_a(i, 0, sigma_a1);
-          }
+          if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+          if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+          set_sigma_a(i, 0, sigma_a1);
         }
 
         else
@@ -450,6 +460,7 @@ class SlabMaterial: public TimeDependentMaterial
   void set_DEIM(SP_matrix DEIM_basis_)
   {
 
+    DEIM_flag = true;
     DEIM_basis = DEIM_basis_;
     r_deim = DEIM_basis->number_columns();
     DEIM D(DEIM_basis, r_deim);
@@ -558,6 +569,8 @@ class SlabMaterial: public TimeDependentMaterial
   double* xs_data;
 
   bool d_flag;
+
+  bool DEIM_flag;
 
 private:
   /// Flag for transport
