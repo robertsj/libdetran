@@ -93,7 +93,9 @@ int test_StupidParser(int argc, char *tmp_argv[])
 {
   write_test_input();
   cout << endl;
-  char *argv[] = {"n/a", "test.inp"};
+  char arg0[] = "n/a";
+  char arg1[] = "test.inp";
+  char *argv[] = {arg0, arg1};
   StupidParser parser(2, argv);
 
   // Parse the input.
@@ -144,7 +146,9 @@ int test_StupidParser(int argc, char *tmp_argv[])
 int test_StupidParser_hdf5(int argc, char *tmp_argv[])
 {
   cout << endl;
-  char *argv[] = {"n/a", "test.h5"};
+  char arg0[] = "n/a";
+  char arg1[] = "test.h5";
+  char *argv[] = {arg0, arg1};
   StupidParser parser(2, argv);
   StupidParser::SP_input input = parser.parse_input();
   input->display();

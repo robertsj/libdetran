@@ -165,6 +165,7 @@ int test_HomogenizeCoarseMesh(int argc, char *argv[])
   mat2->display();
   EXPECT_EQ(mat2->number_materials(), 4);
 
+  return 0;
 }
 
 //----------------------------------------------------------------------------//
