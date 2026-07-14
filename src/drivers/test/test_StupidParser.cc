@@ -36,7 +36,7 @@ static void write_test_input()
   using std::cout;
   using std::endl;
   fstream f;
-  f.open("test.inp");
+  f.open("test.inp", ios::out | ios::trunc);
   f <<
   "# examples/simple_box.inp " << endl <<
   "# " << endl <<
