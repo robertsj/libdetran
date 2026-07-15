@@ -35,7 +35,7 @@ class OperatorProjection
 	/// constructor
 	OperatorProjection(int a);
     /// set the operator pointer and the basis
-	void SetOperators(SP_matrix A, SP_matrix U);
+		void SetOperators(SP_matrix A, SP_matrixDense U);
     /// generate the reduced matrix UTAU
 	void Project(SP_matrixDense Ar);
 

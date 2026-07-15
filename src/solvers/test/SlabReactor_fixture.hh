@@ -22,6 +22,10 @@
 #include "kinetics/TimeDependentMaterial.hh"
 #include "kinetics/MultiPhysics.hh"
 #include "TimeStepper.hh"
+#include "callow/vector/Vector.hh"
+#include "callow/matrix/MatrixDense.hh"
+#include "solvers/rom/ROMBasis.hh"
+#include "solvers/rom/DEIM.hh"
 
 
 using namespace detran;
@@ -33,20 +37,23 @@ using namespace std;
 using std::cout;
 using std::endl;
 
-
+typedef callow::Vector::SP_vector                 SP_vector;
+typedef MatrixDense::SP_matrix                    SP_matrix;
+typedef std::vector<SP_matrix>                    vec_matrix;
+typedef LinearSolverCreator::SP_solver            SP_solver;
 
 // materials are reflector, fuel, control-1(all in ), control-2 (all in)
 double xs_t[4][2] = {{0.222222,  0.666667}, {0.25641,  0.66667}, {0.25641, 0.71667}, {0.25641, 0.71667}};
 double xs_a[4][2] = {{0.0002, 0.01}, {0.0105, 0.1140}, {0.0105, 0.1640}, {0.0105, 0.1640}};
 double xs_f[4][2] = {{0.0, 0.0}, {0.0012, 0.076}, {0.0012, 0.076}, {0.0012, 0.076}};
 double xs_s[4][2][2] = {{{0.190022, 0.0},
-	  	      	        {0.032, 0.6566667}},
-	  	      	        {{0.223910, 0.0},
-	  	      	         {0.022, 0.55267}},
-	  	      	        {{0.223910, 0.0},
-	  	      	         {0.022, 0.55267}},
-	  		            {{0.223910, 0.0},
-	  		             {0.022, 0.55267}}};
+			        {0.032, 0.6566667}},
+			        {{0.223910, 0.0},
+			         {0.022, 0.55267}},
+			        {{0.223910, 0.0},
+			         {0.022, 0.55267}},
+			            {{0.223910, 0.0},
+			             {0.022, 0.55267}}};
 
 double diff_coeff[4][2] = {{1.5, 0.5}, {1.3, 0.5}, {1.3, 0.5}, {1.3, 0.5}};
 double beta_[8] = {2.18e-4, 1.02e-03, 6.05e-4, 1.31e-03, 2.20e-03, 6.00e-4, 5.40e-04, 1.52e-04};
@@ -92,9 +99,6 @@ Mesh1D::SP_mesh get_mesh(Mesh1D::size_t fmm = 50)
 
 //---------------------------------------------------------------------------//
 
-
-//---------------------------------------------------------------------------//
-
 class SlabMaterial: public TimeDependentMaterial
 {
   public:
@@ -123,14 +127,24 @@ class SlabMaterial: public TimeDependentMaterial
 	  Require(mat_map[i] == i);
 	}
 	// Create physics
-	d_physics = new detran::MultiPhysics(1);
+	d_physics = std::make_shared<detran::MultiPhysics>(1);
 	d_physics->variable(0).resize(d_mesh->number_cells(), 300.0);
 
 	initialize_materials();
+
+	DEIM_flag = false;
+}
+
+  //---------------------------------------------------------------------------//
+
+  SP_material Create(SP_mesh mesh, bool flag, bool steady, int perturbation)
+  {
+    SP_material p(new SlabMaterial(mesh, flag,  perturbation));
+    return p;
   }
 
   //---------------------------------------------------------------------------//
-  
+
   void initialize_materials()
   {
     double t = 0;
@@ -162,24 +176,24 @@ class SlabMaterial: public TimeDependentMaterial
         set_sigma_t(i, 1, xs_t[m][1]);
       }
       // set absorption cross section in control rod cells
-     // this is the one that moves
+      // this is the one that moves
       else if (m == 2)
-     {
-       set_sigma_t(i, 0, xs_t[m][0]);
-       set_sigma_t(i, 1,  xt_perturbed(t));
-     }
-     // this one stays in this position
-     else if (m == 3)
-     {
-       set_sigma_t(i, 0, xs_t[m][0]);
-       set_sigma_t(i, 1, compute_xs_t(0.25));
-     }
+      {
+        set_sigma_t(i, 0, xs_t[m][0]);
+        set_sigma_t(i, 1, xt_perturbed(0));
+      }
+      // this one stays in this position
+      else if (m == 3)
+      {
+        set_sigma_t(i, 0, xs_t[m][0]);
+        set_sigma_t(i, 1, compute_xs_t(0.25));
+      }
 
-     for (int p=0; p < 8; p++)
-     {
+      for (int p=0; p < 8; p++)
+      {
        set_chi_d(i, p, 0, 1);
-     }
-     compute_sigma_a();
+      }
+      compute_sigma_a();
     }
 
     for (int p=0; p < 8; p++)
@@ -206,6 +220,30 @@ class SlabMaterial: public TimeDependentMaterial
 
     vec_dbl &T = d_physics->variable(0);
 
+    if (DEIM_flag)
+    {
+      double v;
+      int cell;
+      d_T_deim = std::make_shared<callow::Vector>(r_deim, 0.0);
+	  for (int i=0; i<r_deim; i++)
+	  {
+	    cell = l[i];
+	    v = 0.0;
+	    size_t m = d_unique_mesh_map[cell];
+
+        for (int j=0; j<U_T->number_columns(); j++)
+	    {
+          // reconstruct only part of the temperature
+	      v += (*U_T)(cell, j)*T[j];
+	    }
+
+        (*d_T_deim)[i] = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(v) - std::sqrt(300.0)));
+      }
+
+	  d_c_deim = std::make_shared<callow::Vector>(r_deim, 0.0);
+	  d_solver_deim->solve(*d_T_deim, *d_c_deim);
+    }
+
     for (int i = 0; i < d_mesh->number_cells(); ++i)
     {
       size_t m =  d_unique_mesh_map[i];
@@ -216,38 +254,82 @@ class SlabMaterial: public TimeDependentMaterial
       if (m == 2) //  material of the control that moves
       {
         sigma_t2 = xt_perturbed(t);
-        set_sigma_t(i, 1, sigma_t2);
+        set_sigma_t(i, 1, sigma_t2 );
         set_sigma_a(i, 1, sigma_t2-xs_s[3][1][1]); //adjust the absorption XS
       }
 
-     // update the FAST cross section
-    double sigma_a1;
-    if (m != 0)  // fuel materials
-    {
-      sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
-      double delta_1  = sigma_a1 - xs_a[m][0];
+      // update the FAST cross section
+      double sigma_a1;
 
-     if (d_transport)
-     {
-       if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
-       if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-       set_sigma_a(i, 0, sigma_a1);
+      if (DEIM_flag) // use deim
+      {
+        int r = r_deim;
+	  sigma_a1 = 0.0;
+	  for (int k=0; k<r; k++)
+	  {
+	    sigma_a1 += (*DEIM_basis)(i, k)*(*d_c_deim)[k];
+	  }
 
-     }
+	  double delta_1  = sigma_a1 -  xs_a[m][0];
 
-     else
-     {
-       if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
-       if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
-       set_sigma_a(i, 0, sigma_a1);
-     }
-   }
+	  if (d_flag)
+	  {
+	    if (m ==1) set_sigma_t(i, 0, xs_t[m][0]);
+	    if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+	    set_sigma_a(i, 0, sigma_a1 );
+	  }
+	  else
+	  {
+	    if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+	    if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+	    set_sigma_a(i, 0, sigma_a1);
+        }
+      }
 
+      else if (interpolation)
+      {
+        sigma_a1 = xs_data[i];
+        double delta_1 = sigma_a1 - xs_a[m][0];
+        if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+        if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+        set_sigma_a(i, 0, sigma_a1);
+      }
+
+      else
+      {
+        if (m != 0)  // fuel materials
+        {
+          if (rom_flag)
+          {
+            double T_cell = 0;
+            for (int c=0; c<U_T->number_columns(); c++)
+            {
+              T_cell += (*U_T)(i, c)*T[c];
+            }
+
+            std::cout << T_cell << "\n";
+            sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T_cell) - std::sqrt(300.0)));
+          }
+
+          else sigma_a1 = xs_a[m][0] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
+          double delta_1  = sigma_a1 - xs_a[m][0];
+
+          if (m ==1) set_sigma_t(i, 0, xs_t[m][0] + delta_1);
+          if (m==2| m==3) set_sigma_t(i, 0, 0.256410 + delta_1);
+          set_sigma_a(i, 0, sigma_a1);
+        }
+
+        else
+        {
+          set_sigma_t(i, 0, xs_t[m][0]);
+
+          set_sigma_a(i, 0, xs_a[m][0]);
+        }
+      }
     // chi and fission
     set_chi(i, 0, 1.0);
     set_sigma_f(i, 0, xs_f[m][0]);
     set_sigma_f(i, 1, xs_f[m][1]);
-
     }
   }
 
@@ -280,16 +362,16 @@ class SlabMaterial: public TimeDependentMaterial
 
     if (d_perturbation == 2) // prompt super critical (Ye's problem)
     {
-      c = 0.15/2; //control was drawn 15% out in 2 sec
+      c = 0.52/2; //control was drawn 15% out in 2 sec
 
-      if (2.0 <= time && time <= 4.0)
+      if (0.0 <= time && time <= 2.0)
       {
-        pos = initial_pos + c*(time - 2);
+        pos = initial_pos + c*time;
         xs_a = compute_xs_t(pos);
       }
 
-      else if (time > 4.0) xs_a = compute_xs_t(c*2 + initial_pos);
-      else if (time < 2)  xs_a = initial_xs;
+      else if (time > 2.0) xs_a = compute_xs_t(c*2 + initial_pos);
+      //else if (time < 2)  xs_a = initial_xs;
     }
 
     else if (d_perturbation == 1) // delayed super critical (Rabab's problem)
@@ -300,11 +382,11 @@ class SlabMaterial: public TimeDependentMaterial
         pos = initial_pos + c*(time - 2);
         xs_a = compute_xs_t(pos);
       }
-     else if (4 <= time  && time < 10)
-     {
-       pos = initial_pos + 0.05;
-       xs_a = compute_xs_t(pos);
-     }
+      else if (4 <= time  && time < 10)
+      {
+        pos = initial_pos + 0.05;
+        xs_a = compute_xs_t(pos);
+      }
 
      else if ( 10 <= time && time <= 12)
      {
@@ -316,7 +398,15 @@ class SlabMaterial: public TimeDependentMaterial
     {
       xs_a = initial_xs;
     }
-  }
+   }
+
+    else if (d_perturbation == 3)
+    {
+      if (time > 0) xs_a = compute_xs_t(0.3);
+
+      else
+        xs_a = initial_xs;
+    }
 
   return xs_a;
   }
@@ -342,8 +432,94 @@ class SlabMaterial: public TimeDependentMaterial
     }
   }
 
+  //---------------------------------------------------------------------------//
+
+  void update_P_and_T(SP_vector phi, double t, double dt, vec_matrix TF)
+  {
+    // Compute power and temperature.  Note, we "unscale" by keff.
+    vec_dbl &T = d_physics->variable(0);
+
+    //T_rom =  new callow::Vector(TF->number_columns(), 0.0);
+    int r_flux = (TF[0]->number_columns());
+
+    for (int i=0; i<TF[0]->number_rows(); i++)
+    {
+	 double F = 0;
+      for (int j=0; j<TF[0]->number_columns(); j++)
+      {
+        if (t  > 0.0)
+        F += ((*TF[0])(i, j)*(*phi)[j] + (*TF[1])(i, j)*(*phi)[j+r_flux]);
+      }
+
+      T[i] = ALPHA * F;
+    }
+  }
 
   //---------------------------------------------------------------------------//
+
+  void set_DEIM(SP_matrix DEIM_basis_)
+  {
+
+    DEIM_flag = true;
+    DEIM_basis = DEIM_basis_;
+    r_deim = DEIM_basis->number_columns();
+    DEIM D(DEIM_basis, r_deim);
+
+    l = D.interpolation_indices();
+
+    Ur_deim = std::make_shared<callow::MatrixDense>(r_deim, r_deim);
+    Ur_deim = D.ReducedBasis();
+
+    LinearSolver::SP_db p(new detran_utilities::InputDB("callow_db"));
+    p->put<std::string>("linear_solver_type", "petsc");
+    p->put<std::string>("pc_type", "petsc_pc");
+    p->put<double>("linear_solver_rtol",              1e-16);
+    p->put<std::string>("petsc_pc_type",                      "lu");
+    p->put<int>("linear_solver_maxit",                   1000);
+    p->put<int>("linear_solver_monitor_level", 0);
+    p->put<int>("linear_solver_monitor_diverge", 0);
+
+    d_solver_deim = LinearSolverCreator::Create(p);
+
+    d_solver_deim->set_operators(Ur_deim, p);
+  }
+
+  //---------------------------------------------------------------------------//
+
+  void set_interpolation(double* data)
+  {
+    interpolation = true;
+
+    xs_data = data;
+
+  }
+
+  //---------------------------------------------------------------------------//
+
+  void set_ROM(SP_matrix U)
+  {
+    U_T = U;
+    rom_flag = true;
+
+    callow::Vector T_fom(d_physics->variable(0).size(), 0.0);
+
+    for (int i =0; i< d_physics->variable(0).size(); i++)
+    {
+      T_fom[i] = d_physics->variable(0)[i];
+    }
+
+    callow::Vector T_rom_(U_T->number_columns(), 0.0);
+
+    U_T->multiply_transpose(T_fom, T_rom_);
+
+    d_physics->variable(0).resize(U_T->number_columns(), 0.0);
+
+    for (int i=0; i< d_physics->variable(0).size(); i++)
+    {
+      d_physics->variable(0)[i] = T_rom_[i];
+    }
+  }
+
 
 
   vec_dbl T() {return d_T;}
@@ -366,6 +542,35 @@ class SlabMaterial: public TimeDependentMaterial
    vec_int d_assembly_map;
 
    int d_perturbation;
+
+   /// temperature basis matrix
+   SP_matrix U_T;
+   /// rom flag
+   bool rom_flag;
+   /// DEIM interpolation indices
+   int * l;
+  /// DEIM reduced matrix
+   SP_matrix Ur_deim;
+  /// DEIM basis
+  SP_matrix DEIM_basis;
+  /// vector of temperature at selected DEIM indices
+  SP_vector d_T_deim;
+  /// DEIM coefficient vector
+  SP_vector d_c_deim;
+  // Linear solver
+  SP_solver d_solver;
+  /// linear solver DEIM
+  SP_solver d_solver_deim;
+
+  int r_deim;
+
+  bool interpolation;
+
+  double* xs_data;
+
+  bool d_flag;
+
+  bool DEIM_flag;
 
 private:
   /// Flag for transport
@@ -395,3 +600,18 @@ void update_T_rhs(void* data,
   }
 
 // -------------------------------------------------
+
+void update_T_rhs(void* data,
+		          callow::Vector::SP_vector phi, double t,
+                  double dt,std::vector<MatrixDense::SP_matrix > TF)
+{
+  Require(data);
+
+  // cast data as LRA
+  SlabMaterial* mat = (SlabMaterial*) data;
+
+  // update
+  mat->update_P_and_T(phi, t, dt, TF);
+}
+
+//---------------------------------------------------------------------------//

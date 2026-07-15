@@ -8,11 +8,12 @@
 //---------------------------------------------------------------------------//
 
 #include "LRA.hh"
+#include "solvers/rom/DEIM.hh"
+
+
 
 namespace detran_user
 {
-
-
 
 //---------------------------------------------------------------------------//
 LRA::LRA(SP_mesh mesh, bool doingtransport, bool steady)
@@ -59,7 +60,6 @@ void LRA::set_state(SP_state state)
 //---------------------------------------------------------------------------//
 void LRA::initialize_materials()
 {
-
   for (size_t i = 0; i < d_mesh->number_cells(); ++i)
   {
     size_t m = d_unique_mesh_map[i];
@@ -121,6 +121,32 @@ void LRA::update_impl()
 
   vec_dbl &T = d_physics->variable(0);
 
+  if (rom_flag)
+  {
+    int r = r_deim;
+    double v;
+    int cell;
+		d_T_deim = std::make_shared<callow::Vector>(r, 0.0);
+	for (int i=0; i<r; i++)
+	{
+	  cell = l[i];
+	  v = 0.0;
+	  size_t m = d_unique_mesh_map[cell];
+
+      for (int j=0; j<U_T->number_columns(); j++)
+	  {
+      // reconstruct only part of the temperature
+	   v += (*U_T)(cell, j)*T[j];
+	  }
+      (*d_T_deim)[i] = A1[m] * (1.0 + GAMMA * (std::sqrt(v) - std::sqrt(300.0))) + B * D1[m];
+   }
+
+		d_c_deim = std::make_shared<callow::Vector>(r, 0.0);
+	d_solver_deim->solve(*d_T_deim, *d_c_deim);
+
+  }
+
+
   for (int i = 0; i < d_mesh->number_cells(); ++i)
   {
     size_t m = d_unique_mesh_map[i];
@@ -148,28 +174,65 @@ void LRA::update_impl()
 
     // update the FAST cross section
     double sigma_a1 = A1[m];
-    if (m != REFLECTOR) // only FUEL has feedback
-      sigma_a1 = A1[m] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
-    double delta_1  = sigma_a1 - A1[m];
 
-    if (d_flag)
+    if (rom_flag) // use deim
     {
+	  int r = 10;
+	  sigma_a1 = 0.0;
+	  for (int k=0; k<r; k++)
+	  {
+		sigma_a1 += (*DEIM_basis)(i, k)*(*d_c_deim)[k];
+	  }
+
+	  double delta_1  = sigma_a1 - A1[m] - B * D1[m];
+
+	  if (d_flag)
+	  {
+	    set_sigma_t(i, 0, T1[m] + B * D1[m] + delta_1);
+	    set_sigma_a(i, 0, sigma_a1);
+	  }
+	  else
+	  {
+	    set_sigma_t(i, 0, sigma_a1 + S21[m]);
+	    set_sigma_a(i, 0, sigma_a1          );
+      }
+    }
+
+    else if (interpolation)
+	{
+      sigma_a1 = xs_data[i];
+
+      double delta_1 = sigma_a1 - A1[m] - B * D1[m];
       set_sigma_t(i, 0, T1[m] + B * D1[m] + delta_1);
       set_sigma_a(i, 0, sigma_a1 + B * D1[m]);
-    }
+	}
+
     else
     {
-      set_sigma_t(i, 0, sigma_a1 + B * D1[m] + S21[m]);
-      set_sigma_a(i, 0, sigma_a1 + B * D1[m]         );
+
+      if (m != REFLECTOR)
+
+    	sigma_a1 = A1[m] * (1.0 + GAMMA * (std::sqrt(T[i]) - std::sqrt(300.0)));
+
+      double delta_1  = sigma_a1 - A1[m];
+
+      if (d_flag)
+      {
+        set_sigma_t(i, 0, T1[m] + B * D1[m] + delta_1);
+        set_sigma_a(i, 0, sigma_a1 + B * D1[m]);
+      }
+      else
+      {
+        set_sigma_t(i, 0, sigma_a1 + B * D1[m] + S21[m]);
+        set_sigma_a(i, 0, sigma_a1 + B * D1[m]         );
+      }
     }
 
     // chi and fission
     set_chi(i, 0, 1.0);
     set_sigma_f(i, 0, F1[m]);
     set_sigma_f(i, 1, F2[m]);
-
   }
-
 }
 
 //---------------------------------------------------------------------------//
@@ -189,12 +252,120 @@ void LRA::update_P_and_T(double t, double dt)
     d_P[i] = KAPPA * F;
     if (t > 0.0)
       T[i] = ALPHA * F;
+      //d_physics->variable(0)[i] = ALPHA * F;
   }
   std::cout << " T[0]=" << T[0] <<  " F=" << sigma_f(0, 0) * phi0[0] + sigma_f(0, 1) * phi1[0] << std::endl;
+}
+
+//---------------------------------------------------------------------------//
+void LRA::update_P_and_T(SP_vector phi, double t, double dt, vec_matrix TF)
+{
+  // Compute power and temperature.  Note, we "unscale" by keff.
+  vec_dbl &T = d_physics->variable(0);
+
+  //T_rom =  new callow::Vector(TF->number_columns(), 0.0);
+  int r_flux = (TF[0]->number_columns());
+
+  for (int i=0; i<TF[0]->number_rows(); i++)
+  {
+	 double F = 0;
+    for (int j=0; j<TF[0]->number_columns(); j++)
+    {
+      if (t  > 0.0)
+      F += ((*TF[0])(i, j)*(*phi)[j] + (*TF[1])(i, j)*(*phi)[j+r_flux]);
+    }
+
+    T[i] = ALPHA * F;
+  }
+}
+
+//---------------------------------------------------------------------------//
+
+void LRA::multipysics_reduced(SP_matrix  U)
+{
+  callow::Vector T_fom(d_physics->variable(0).size(), 0.0);
+
+  for (int i =0; i< d_physics->variable(0).size(); i++)
+  {
+    T_fom[i] = d_physics->variable(0)[i];
+  }
+
+  callow::Vector T_rom_(U->number_columns(), 0.0);
+
+  U->multiply_transpose(T_fom, T_rom_);
+
+  d_physics->variable(0).resize(U->number_columns(), 300.0);
+
+  for (int i=0; i< d_physics->variable(0).size(); i++)
+  {
+    d_physics->variable(0)[i] = T_rom_[i];
+  }
+}
+
+//---------------------------------------------------------------------------//
+
+void LRA::set_DEIM(SP_matrix DEIM_basis_)
+{
+
+  DEIM_basis = DEIM_basis_;
+  r_deim = DEIM_basis->number_columns();
+  DEIM D(DEIM_basis, r_deim);
+
+  l = D.interpolation_indices();
+
+  Ur_deim = D.ReducedBasis();
+
+  LinearSolver::SP_db p(new detran_utilities::InputDB("callow_db"));
+  p->put<std::string>("linear_solver_type", "petsc");
+  p->put<std::string>("pc_type", "petsc_pc");
+  p->put<double>("linear_solver_rtol",              1e-16);
+  p->put<std::string>("petsc_pc_type",                      "lu");
+  p->put<int>("linear_solver_maxit",                   1000);
+  p->put<int>("linear_solver_monitor_level", 0);
+  p->put<int>("linear_solver_monitor_diverge", 0);
+
+  d_solver_deim = LinearSolverCreator::Create(p);
+
+  d_solver_deim->set_operators(Ur_deim, p);
+}
+
+//---------------------------------------------------------------------------//
+
+void LRA::set_interpolation(double* data)
+{
+  interpolation = true;
+
+  xs_data = data;
+
 }
 
 
 
 
-} // end namespace detran_user
+//---------------------------------------------------------------------------//
 
+void LRA::set_ROM(SP_matrix U)
+{
+  U_T = U;
+  rom_flag = true;
+
+  callow::Vector T_fom(d_physics->variable(0).size(), 0.0);
+
+  for (int i =0; i< d_physics->variable(0).size(); i++)
+  {
+    T_fom[i] = d_physics->variable(0)[i];
+  }
+
+  callow::Vector T_rom_(U_T->number_columns(), 0.0);
+
+  U_T->multiply_transpose(T_fom, T_rom_);
+
+  d_physics->variable(0).resize(U_T->number_columns(), 0.0);
+
+  for (int i=0; i< d_physics->variable(0).size(); i++)
+  {
+    d_physics->variable(0)[i] = T_rom_[i];
+  }
+}
+
+} // end namespace detran_user

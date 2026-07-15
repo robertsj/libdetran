@@ -11,9 +11,21 @@
 #define detran_user_LRA_HH_
 
 #include "kinetics/TimeDependentMaterial.hh"
+#include "callow/solver/LinearSolverCreator.hh"
+#include "callow/solver/LinearSolver.hh"
 #include "kinetics/MultiPhysics.hh"
 #include "geometry/Mesh.hh"
+#include "callow/vector/Vector.hh"
+#include "callow/matrix/MatrixDense.hh"
+#include "solvers/rom/ROMBasis.hh"
+#include "solvers/rom/DEIM.hh"
 #include "TimeStepper.hh"
+#include <iostream>
+
+
+//using namespace callow;
+using namespace detran;
+
 
 namespace detran_user
 {
@@ -59,6 +71,14 @@ public:
   typedef detran::TimeDependentMaterial             Base;
   typedef detran_geometry::Mesh::SP_mesh            SP_mesh;
   typedef detran::MultiPhysics::SP_multiphysics     SP_multiphysics;
+  typedef callow::Vector::SP_vector                 SP_vector;
+  typedef MatrixDense::SP_matrix                    SP_matrix;
+  typedef std::vector<SP_matrix>                    vec_matrix;
+  typedef LinearSolverCreator::SP_solver            SP_solver;
+
+
+
+
 
   //-------------------------------------------------------------------------//
   // CONSTRUCTOR & DESTRUCTOR
@@ -77,11 +97,15 @@ public:
   void set_state(SP_state);
   void initialize_materials();
   void update_P_and_T(double t, double dt);
+  /// update function for the ROM
+  void update_P_and_T(SP_vector phi, double t, double dt, vec_matrix TF);
   vec_dbl T() {return d_T;}
   vec_dbl P() {return d_P;}
   SP_multiphysics physics() {return d_physics;}
   double area() {return d_A;}
   void set_area(double a) {d_A = a;}
+
+  void multipysics_reduced(SP_matrix  U);
 
   //-------------------------------------------------------------------------//
   // DATA
@@ -99,6 +123,8 @@ public:
   vec_int d_assembly_map;
   /// Multiphysics (just T)
   SP_multiphysics d_physics;
+
+  SP_multiphysics d_physics_rom;
   /// Fine mesh temperature
   vec_dbl d_T;
   /// Old fine mesh temperature
@@ -109,7 +135,30 @@ public:
   double d_A;
   /// Store the current time for iteration purposes
   double d_current_time;
+  /// temperature basis matrix
+  SP_matrix U_T;
+  /// rom flag
+  bool rom_flag;
+  /// DEIM interpolation indices
+  int * l;
+  /// DEIM reduced matrix
+  SP_matrix Ur_deim;
+  /// DEIM basis
+  SP_matrix DEIM_basis;
+  /// vector of temperature at selected DEIM indices
+  SP_vector d_T_deim;
+  /// DEIM coefficient vector
+  SP_vector d_c_deim;
+ /// Linear solver
+  SP_solver d_solver;
+  /// linear solver DEIM
+  SP_solver d_solver_deim;
 
+  int r_deim;
+
+  bool interpolation;
+
+  double* xs_data;
   //-------------------------------------------------------------------------//
   // ABSTRACT INTERFACE -- ALL TIME DEPENDENT MATERIALS MUST IMPLEMENT THESE
   //-------------------------------------------------------------------------//
@@ -124,6 +173,14 @@ public:
    */
   void update_impl();
 
+  /// set the ROM using the basis UT
+  void set_ROM(SP_matrix U_T);
+
+  /// setting for approximating the cross-section using DEIM
+  void set_DEIM(SP_matrix U_deim);
+
+  /// function to set the absorption cross section for interpolation
+  void set_interpolation(double xs[]);
 };
 
 //---------------------------------------------------------------------------//
@@ -139,11 +196,32 @@ void update_T_rhs(void* data,
   // cast data as LRA
   LRA* mat = (LRA*) data;
 
-  std::cout << mat->physics()->variable(0)[0] << " "
-            << step->multiphysics()->variable(0)[0] << std::endl;
+//  std::cout << mat->physics()->variable(0)[0] << " "
+//            << step->multiphysics()->variable(0)[0] << std::endl;
   // update
   mat->update_P_and_T(t, dt);
 }
+
+
+//---------------------------------------------------------------------------//
+template <class D>
+void update_T_rhs(void* data,
+		          callow::Vector::SP_vector phi, double t,
+                  double dt,std::vector<MatrixDense::SP_matrix > TF)
+{
+  Require(data);
+
+  // cast data as LRA
+  LRA* mat = (LRA*) data;
+
+  // update
+  mat->update_P_and_T(phi, t, dt, TF);
+}
+
+//----------------------------------------------------------------------------//
+
 } // end namespace detran_user
+
+
 
 #endif /* detran_user_LRA_HH_ */

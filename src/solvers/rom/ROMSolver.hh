@@ -48,9 +48,10 @@ class ROMSolver
 {
 public:
    typedef callow::EigenSolver::SP_solver            SP_eigensolver;
-   typedef callow::EigenSolverCreator                Creator_T;
-   typedef callow::MatrixBase::SP_matrix             SP_matrix;
-   typedef callow::Vector::SP_vector                 SP_vector;
+	   typedef callow::EigenSolverCreator                Creator_T;
+	   typedef callow::MatrixBase::SP_matrix             SP_matrix;
+	   typedef callow::MatrixDense::SP_matrix            SP_matrixDense;
+	   typedef callow::Vector::SP_vector                 SP_vector;
    typedef detran_utilities::InputDB::SP_input       SP_input;
    typedef detran_geometry::Mesh::SP_mesh                SP_mesh;
    typedef detran_material::Material::SP_material        SP_material;
@@ -67,7 +68,7 @@ public:
    ROMSolver(SP_input inp, SP_mesh Mesh, SP_material mat);
 
    /// Solve the eigenvalue problem
-   void Solve(SP_matrix d_U, SP_vector sol);
+	   void Solve(SP_matrixDense d_U, SP_vector sol);
 
    /// Give the fundamental eigenvalue
    double keff()

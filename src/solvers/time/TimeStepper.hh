@@ -81,6 +81,7 @@ public:
   /// Pointer to callback function for updating physics
   typedef void (*multiphysics_pointer)
                (void*, TimeStepper<D>*, double, double);
+
   //-------------------------------------------------------------------------//
   // CONSTRUCTOR & DESTRUCTOR
   //-------------------------------------------------------------------------//

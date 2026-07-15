@@ -44,7 +44,7 @@ void ROMSolver<D>::Set_FullOperators()
 {
   if (d_operator == "diffusion")
   {
-    SP_lossoperator A (new DiffusionLossOperator(d_input, d_mat, d_mesh, false, 0.0, false, 1.0));
+    SP_lossoperator A (new DiffusionLossOperator(d_input, d_mat, d_mesh, false, 0.0, false, 1.0, false));
     SP_gainoperator B (new DiffusionGainOperator(d_input, d_mat, d_mesh, false));
 
     d_A = A;
@@ -82,7 +82,7 @@ void ROMSolver<D>::Set_FullOperators()
 }
 
 template <class D>
-void ROMSolver<D>::Solve(SP_matrix d_U, SP_vector sol)
+void ROMSolver<D>::Solve(SP_matrixDense d_U, SP_vector sol)
 {
   detran::OperatorProjection P(1);
 
@@ -90,23 +90,26 @@ void ROMSolver<D>::Solve(SP_matrix d_U, SP_vector sol)
 
   int d_r = d_U->number_columns();
 
-  SP_matrix Ar;
+  SP_matrixDense Ar;
   Ar  = std::make_shared<MatrixDense>(d_r, d_r);
   P.Project(Ar);
 
   SP_eigensolver eigensolver;
   eigensolver = Creator_T::Create(d_input);
 
+
   if (d_operator == "diffusion" || d_operator == "EnergyDependent")
   {
    P.SetOperators(d_B, d_U);
-   SP_matrix Br;
+   SP_matrixDense Br;
    Br  = std::make_shared<MatrixDense>(d_r, d_r);
    P.Project(Br);
    eigensolver->set_operators(Br, Ar);
+   Br->print_matlab("IAEA_projected_F_ROM_fm=5.txt");
   }
 
   else eigensolver->set_operators(Ar);
+  Ar->print_matlab("IAEA_projected_L_ROM_fm=5.txt");
 
   SP_vector x_rom;
   SP_vector x;
@@ -119,7 +122,7 @@ void ROMSolver<D>::Solve(SP_matrix d_U, SP_vector sol)
   // reconstruct
   int d_n = d_U->number_rows();
 
-  d_U->multiply(x_rom, sol);
+  d_U->multiply(*x_rom, *sol);
 
   // correct the direction of the vector if negative
   for (int i=0; i<d_n; i++)
