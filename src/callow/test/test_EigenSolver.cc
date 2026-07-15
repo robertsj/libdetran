@@ -51,6 +51,9 @@ TEST(EigenSolver, PowerIteration)
 //----------------------------------------------------------------------------//
 TEST(EigenSolver, SlepcSolver)
 {
+#ifndef DETRAN_ENABLE_SLEPC
+  GTEST_SKIP() << "SLEPc support is not enabled.";
+#else
   Vector X(n, 0.0);
   Vector X0(n, 1.0);
   Matrix::SP_matrix A = test_matrix_1(n);
@@ -62,6 +65,7 @@ TEST(EigenSolver, SlepcSolver)
   solver->set_operators(test_matrix_1(n));
   solver->set_monitor_level(1);
   cout << solver->eigenvalue() << endl;
+#endif
 }
 
 #include "matrix/MatrixShell.hh"
@@ -89,6 +93,9 @@ private:
 //----------------------------------------------------------------------------//
 TEST(EigenSolver, SlepcGD)
 {
+#ifndef DETRAN_ENABLE_SLEPC
+  GTEST_SKIP() << "SLEPc support is not enabled.";
+#else
   // Solve a generalized eigenvalue problem with GD.
   //   A * x = e * B * x
   // -->  (A-eB)x = 0
@@ -131,6 +138,7 @@ TEST(EigenSolver, SlepcGD)
   solver.set_monitor_level(1);
   solver.solve(X1, X0);
   cout << " EV = " << solver.eigenvalue() << endl;
+#endif
 }
 
 //----------------------------------------------------------------------------//
