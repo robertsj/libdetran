@@ -6,13 +6,7 @@
  */
 //----------------------------------------------------------------------------//
 
-// LIST OF TEST FUNCTIONS
-#define TEST_LIST                 \
-        FUNC(test_PowerIteration) \
-        FUNC(test_SlepcSolver)    \
-        FUNC(test_SlepcGD)
-
-#include "utilities/TestDriver.hh"
+#include <gtest/gtest.h>
 #include "callow/utils/Initialization.hh"
 #include "callow/solver/EigenSolverCreator.hh"
 #include "callow/solver/SlepcSolver.hh"
@@ -23,17 +17,9 @@
 #include <iostream>
 
 using namespace callow;
-using namespace detran_test;
-using detran_utilities::soft_equiv;
+
 using std::cout;
 using std::endl;
-
-int main(int argc, char *argv[])
-{
-  callow_initialize(argc, argv);
-  RUN(argc, argv);
-  callow_finalize();
-}
 
 //----------------------------------------------------------------------------//
 // TEST DEFINITIONS
@@ -47,7 +33,7 @@ double tol    = 1e-10;
 int    maxit  = 1000;
 
 //----------------------------------------------------------------------------//
-int test_PowerIteration(int argc, char *argv[])
+TEST(EigenSolver, PowerIteration)
 {
   Vector X(n, 0.0);
   Vector X0(n, 1.0);
@@ -60,12 +46,14 @@ int test_PowerIteration(int argc, char *argv[])
   solver->set_operators(test_matrix_1(n));
   solver->set_monitor_level(2);
   cout << solver->eigenvalue() << endl;
-  return 0;
 }
 
 //----------------------------------------------------------------------------//
-int test_SlepcSolver(int argc, char *argv[])
+TEST(EigenSolver, SlepcSolver)
 {
+#ifndef DETRAN_ENABLE_SLEPC
+  GTEST_SKIP() << "SLEPc support is not enabled.";
+#else
   Vector X(n, 0.0);
   Vector X0(n, 1.0);
   Matrix::SP_matrix A = test_matrix_1(n);
@@ -77,7 +65,7 @@ int test_SlepcSolver(int argc, char *argv[])
   solver->set_operators(test_matrix_1(n));
   solver->set_monitor_level(1);
   cout << solver->eigenvalue() << endl;
-  return 0;
+#endif
 }
 
 #include "matrix/MatrixShell.hh"
@@ -103,8 +91,11 @@ private:
 };
 
 //----------------------------------------------------------------------------//
-int test_SlepcGD(int argc, char *argv[])
+TEST(EigenSolver, SlepcGD)
 {
+#ifndef DETRAN_ENABLE_SLEPC
+  GTEST_SKIP() << "SLEPc support is not enabled.";
+#else
   // Solve a generalized eigenvalue problem with GD.
   //   A * x = e * B * x
   // -->  (A-eB)x = 0
@@ -147,7 +138,7 @@ int test_SlepcGD(int argc, char *argv[])
   solver.set_monitor_level(1);
   solver.solve(X1, X0);
   cout << " EV = " << solver.eigenvalue() << endl;
-  return 0;
+#endif
 }
 
 //----------------------------------------------------------------------------//
