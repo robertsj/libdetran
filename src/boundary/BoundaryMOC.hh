@@ -13,7 +13,9 @@
 #include "boundary/BoundaryBase.hh"
 #include "boundary/BoundaryConditionMOC.hh"
 #include "geometry/Mesh.hh"
+#include "geometry/TrackCollection.hh"
 #include "angle/ProductQuadrature.hh"
+#include <string>
 
 namespace detran
 {
@@ -55,7 +57,45 @@ public:
   typedef detran_utilities::vec2_dbl            vec2_dbl;
   typedef detran_utilities::vec3_dbl            vec3_dbl;
   typedef std::vector<vec3_dbl>                 bf_type;
+  typedef detran_geometry::TrackCollection      TrackCollection;
+  typedef TrackCollection::SP_trackcollection   SP_trackcollection;
   typedef D                                     D_T;
+
+  /**
+   *  @struct FeedTerm
+   *  @brief One outgoing track contribution to an incident boundary value.
+   *
+   *  Exact cyclic, reflective, or rotational maps contain a single exact term
+   *  with unit weight.  When two track grids do not line up exactly,
+   *  BoundaryMOC stores the interpolating outgoing tracks here.  In 2-D that
+   *  is a one-dimensional boundary interpolation; in 3-D it is a face
+   *  interpolation.  Fixed and vacuum boundaries do not use feed terms: fixed
+   *  data is copied into incident track slots by the boundary condition's
+   *  set(g), and vacuum slots remain zero unless a client writes them directly.
+   */
+  struct FeedTerm
+  {
+    FeedTerm()
+      : octant(0), angle(0), track(0), weight(0.0), exact(false)
+    {
+      /* ... */
+    }
+    FeedTerm(size_t o, size_t a, size_t t, double w, bool e = false)
+      : octant(o), angle(a), track(t), weight(w), exact(e)
+    {
+      /* ... */
+    }
+    size_t octant;
+    size_t angle;
+    size_t track;
+    double weight;
+    bool exact;
+  };
+
+  typedef std::vector<FeedTerm> vec_feed;
+  typedef std::vector<vec_feed> vec_feed_track;
+  typedef std::vector<vec_feed_track> vec_feed_angle;
+  typedef std::vector<vec_feed_angle> vec_feed_octant;
 
   using Base::IN;
   using Base::OUT;
@@ -73,6 +113,18 @@ public:
   BoundaryMOC(SP_input        input,
               SP_mesh         mesh,
               SP_quadrature   quadrature);
+
+  /**
+   *  @brief Constructor with an explicit track product.
+   *
+   *  The track collection defines the number of boundary unknowns and the
+   *  geometric pairing/interpolation map used by reflective, periodic, and
+   *  rotational boundary conditions.
+   */
+  BoundaryMOC(SP_input          input,
+              SP_mesh           mesh,
+              SP_quadrature     quadrature,
+              SP_trackcollection tracks);
   //-------------------------------------------------------------------------//
   // ABSTRACT INTERFACE -- ALL BOUNDARY TYPES MUST IMPLEMENT THESE
   //-------------------------------------------------------------------------//
@@ -91,10 +143,7 @@ public:
 
   /// Set the entire group boundary flux for reflecting sides.
   void psi(const size_t g, double *v, const int inout, const int gs,
-           bool onlyref = true)
-  {
-    THROW("IMPLEMENT ME");
-  }
+           bool onlyref = true);
 
   //-------------------------------------------------------------------------//
   // BOUNDARY FLUX ACCESS
@@ -120,6 +169,12 @@ public:
   double&
   operator()(const size_t g, const size_t o, const size_t a,
              const size_t inout, const size_t t);
+
+  /// Attach/rebuild the track product used for boundary indexing.
+  void set_tracks(SP_trackcollection tracks);
+
+  /// Return the attached track product.
+  SP_trackcollection tracks() const {return d_tracks;}
 
   /**
    *  @brief Assign the octant, angle, and track fed by an octant,
@@ -152,10 +207,36 @@ public:
   void feed_from(const size_t o1, const size_t a1, const size_t t1,
                  size_t &o2, size_t &a2, size_t &t2);
 
+  /// Return the outgoing tracks and interpolation weights feeding a track.
+  const vec_feed&
+  feed_terms(const size_t o, const size_t a, const size_t t) const;
+
   /// Return vector of octant, azimuth, track triplets for a side.
   const vec2_int& side_indices(const size_t side) const
   {
     return d_side_index[side];
+  }
+
+  /// Clear any fixed boundary condition data.
+  void clear_bc()
+  {
+    for (size_t side = 0; side < d_bc.size(); ++side)
+      d_bc[side]->clear();
+  }
+
+  /// Set a boundary condition object.
+  void set_bc(const size_t side, SP_bc b)
+  {
+    Require(side < D::dimension*2);
+    Require(b);
+    d_bc[side] = b;
+  }
+
+  /// Return a boundary condition object.
+  SP_bc bc(const size_t side)
+  {
+    Require(side < D::dimension*2);
+    return d_bc[side];
   }
 
 private:
@@ -175,6 +256,8 @@ private:
 
   /// MOC Quadrature
   SP_quadrature d_quadrature;
+  /// Boundary-indexed track product.
+  SP_trackcollection d_tracks;
   /// Boundary flux [energy, angle, inout, track]
   bf_type d_boundary_flux;
   /// Vector of boundary conditions.
@@ -185,6 +268,10 @@ private:
   std::vector<vec3_int> d_feed_from;
   /// d_side_index[side][o a t]
   vec3_int d_side_index;
+  /// Interpolation feed terms [octant][angle][track][term].
+  vec_feed_octant d_feed_terms;
+  /// Boundary condition type for each side.
+  std::vector<std::string> d_bc_type;
 
   //-------------------------------------------------------------------------//
   // IMPLEMENTATION
@@ -193,7 +280,19 @@ private:
   /// Size the boundaries, etc.
   void initialize();
 
-  /// Setup reflection indices.
+  /**
+   *  @brief Setup boundary interpolation stencils.
+   *
+   *  For every incident track on a cyclic side, the track entrance point and
+   *  direction are mapped through the side's boundary transform.  The mapped
+   *  target selects a source direction and the outgoing tracks exiting the
+   *  target side in that direction.  Exact endpoint matches become one
+   *  unit-weight FeedTerm.  Otherwise, 2-D faces use linear interpolation along
+   *  the boundary coordinate; 3-D faces try line interpolation, then
+   *  barycentric interpolation on the boundary face, then nearest-track
+   *  fallback.  The resulting weights are consumed by ReflectiveMOC and
+   *  PeriodicMOC as sum(weight * outgoing source flux).
+   */
   void setup_indices();
 
   /// Setup indices for an incident side.

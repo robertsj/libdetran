@@ -18,13 +18,6 @@ namespace detran
 template <class D>
 void ReflectiveMOC<D>::update(const size_t g)
 {
-  using std::cout;
-  using std::endl;
-
-  size_t oo = 0;
-  size_t aa = 0;
-  size_t tt = 0;
-
   // List of (o, az, t) indices incident on my side
   const vec2_int &side_index = d_boundary.side_indices(d_side);
 
@@ -40,7 +33,8 @@ void ReflectiveMOC<D>::update(const size_t g)
 
     //for (int p = 0; p < d_quadrature->number_polar_octant(); p++)
     {
-      d_boundary.feed_from(o, a, t, oo, aa, tt);
+      const typename Boundary_T::vec_feed &feed_terms =
+        d_boundary.feed_terms(o, a, t);
 //      cout << "*** i = " << i
 //           << " o = " << o
 //           << " a = " << a
@@ -50,10 +44,17 @@ void ReflectiveMOC<D>::update(const size_t g)
 //           << " aa = " << aa
 //           << " tt = " << tt << endl;
 //
-//      cout << " out = " << d_boundary(g, oo, aa, BoundaryMOC<D>::OUT, tt) << endl;
-//      cout << "  in = " << d_boundary(g, oo, aa, BoundaryMOC<D>::IN, tt) << endl;
-      d_boundary(g, o, a, BoundaryMOC<D>::IN, t) =
-        d_boundary(g, oo, aa, BoundaryMOC<D>::OUT, tt);
+      double psi = 0.0;
+      for (const auto &term: feed_terms)
+      {
+        psi += term.weight *
+          d_boundary(g,
+                     term.octant,
+                     term.angle,
+                     BoundaryMOC<D>::OUT,
+                     term.track);
+      }
+      d_boundary(g, o, a, BoundaryMOC<D>::IN, t) = psi;
 
     }
 
@@ -64,9 +65,31 @@ void ReflectiveMOC<D>::update(const size_t g)
 template <class D>
 void ReflectiveMOC<D>::update(const size_t g, const size_t o, const size_t a)
 {
+  const vec2_int &side_index = d_boundary.side_indices(d_side);
 
-  // Cheating for now.
-  update(g);
+  int nt = side_index.size();
+
+  for (int i = 0; i < nt; i++)
+  {
+    if (side_index[i][0] != o || side_index[i][1] != a)
+      continue;
+
+    const size_t t = side_index[i][2];
+    const typename Boundary_T::vec_feed &feed_terms =
+      d_boundary.feed_terms(o, a, t);
+
+    double psi = 0.0;
+    for (const auto &term: feed_terms)
+    {
+      psi += term.weight *
+        d_boundary(g,
+                   term.octant,
+                   term.angle,
+                   BoundaryMOC<D>::OUT,
+                   term.track);
+    }
+    d_boundary(g, o, a, BoundaryMOC<D>::IN, t) = psi;
+  }
 
 }
 
@@ -75,6 +98,7 @@ void ReflectiveMOC<D>::update(const size_t g, const size_t o, const size_t a)
 //---------------------------------------------------------------------------//
 
 template class ReflectiveMOC<_2D>;
+template class ReflectiveMOC<_3D>;
 
 } // end namespace detran
 

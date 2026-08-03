@@ -66,6 +66,10 @@ public:
   bool contains(const Point &r);
   /// Does a ray intersect the bounding box?
   bool intersects_bounding_box(const Ray &ray, const double max_length);
+  /// Return true when an explicit bounding box was supplied.
+  bool has_bounding_box() const {return d_have_bound;}
+  /// Return true when the explicit bounding box has finite z extent.
+  bool has_bounding_box_z() const {return d_have_bound_z;}
   /// Return the top node
   SP_node top_node() {return d_node;}
   /// Add an attribute to this region

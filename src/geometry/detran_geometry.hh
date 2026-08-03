@@ -18,9 +18,13 @@
 #include "Core.hh"
 #include "Segment.hh"
 #include "Track.hh"
+#include "TrackCollection.hh"
 #include "TrackDB.hh"
+#include "TrackSegmenter.hh"
+#include "Tracking.hh"
 #include "Tracker.hh"
 #include "Point.hh"
+#include "QuadraticFeature.hh"
 
 #endif // DETRAN_GEOMETRY_HH_ 
 

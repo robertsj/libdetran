@@ -46,8 +46,8 @@ SlepcSolver::~SlepcSolver()
 //----------------------------------------------------------------------------//
 void SlepcSolver::solve_impl(Vector &x, Vector &x0)
 {
-  double lambda;
-  double lambda_imag;
+  PetscScalar lambda;
+  PetscScalar lambda_imag;
 
   // Solve the eigenproblem
   PetscErrorCode ierr = EPSSolve(d_slepc_solver);
@@ -69,7 +69,7 @@ void SlepcSolver::solve_impl(Vector &x, Vector &x0)
   x.scale(sign / x.norm(L1));
 
   // Store the eigenvalue
-  d_lambda = lambda;
+  d_lambda = PetscRealPart(lambda);
 }
 
 //----------------------------------------------------------------------------//
@@ -90,7 +90,7 @@ void SlepcSolver::set_operators(SP_matrix    A,
     // standard Ax=Lx, nonhermitian evp
     ierr = EPSSetProblemType(d_slepc_solver, EPS_NHEP);
     Insist(!ierr, "Error setting EPS problem type.");
-    ierr = EPSSetOperators(d_slepc_solver, d_A->petsc_matrix(), PETSC_NULL);
+    ierr = EPSSetOperators(d_slepc_solver, d_A->petsc_matrix(), nullptr);
     Insist(!ierr, "Error setting EPS operator.");
   }
   else

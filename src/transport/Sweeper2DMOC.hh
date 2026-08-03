@@ -11,11 +11,12 @@
 #define detran_SWEEPER2DMOC_HH_
 
 #include "transport/Sweeper.hh"
+#include "transport/MOCSegmentFlux.hh"
 #include "angle/ProductQuadrature.hh"
 #include "boundary/BoundaryMOC.hh"
 #include "geometry/Mesh.hh"
-#include "geometry/TrackDB.hh"
 #include "geometry/Track.hh"
+#include "geometry/TrackCollection.hh"
 
 namespace detran
 {
@@ -49,11 +50,13 @@ public:
   typedef typename Base::size_t                         size_t;
   typedef EQ                                            Equation_T;
   typedef BoundaryMOC<_2D>                              Boundary_T;
-  typedef typename Boundary_T::SP_boundary              SP_boundary;
+  typedef typename Boundary_T::SP_boundary              SP_moc_boundary;
   typedef detran_geometry::Mesh::SP_mesh                SP_mesh;
   typedef detran_angle::ProductQuadrature::SP_quadrature SP_quadrature;
-  typedef std::shared_ptr<detran_geometry::TrackDB>     SP_trackdb;
+  typedef detran_geometry::TrackCollection              TrackCollection;
+  typedef TrackCollection::SP_trackcollection           SP_trackcollection;
   typedef detran_geometry::Track::SP_track              SP_track;
+  typedef vec_moc_segment_flux                          segment_flux_type;
 
   //-------------------------------------------------------------------------//
   // CONSTRUCTOR & DESTRUCTOR
@@ -74,7 +77,7 @@ public:
                SP_material material,
                SP_quadrature quadrature,
                SP_state state,
-               SP_boundary boundary,
+               BoundaryBase<_2D>::SP_boundary boundary,
                SP_sweepsource sweepsource);
 
   /// Virtual destructor
@@ -87,6 +90,12 @@ public:
   /// Sweep.
   void sweep(moments_type &phi);
 
+  /// Raw segment flux records from the most recent sweep.
+  const segment_flux_type& segment_flux() const
+  {
+    return d_segment_flux;
+  }
+
 private:
 
   //-------------------------------------------------------------------------//
@@ -94,9 +103,10 @@ private:
   //-------------------------------------------------------------------------//
 
   // MOC boundary
-  SP_boundary d_boundary;
-  // Track database
-  SP_trackdb d_tracks;
+  SP_moc_boundary d_boundary;
+
+  /// Raw per-segment diagnostic records for edit-style postprocessing.
+  segment_flux_type d_segment_flux;
 
 };
 

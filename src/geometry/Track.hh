@@ -66,6 +66,8 @@ public:
 
   /// Add a segment
   void add_segment(const Segment &s);
+  /// Remove existing segments before recomputing deterministic segmentation.
+  void clear_segments();
   /// Mutable reference to segment
   const Segment& segment(const int i) const
   {

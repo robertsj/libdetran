@@ -42,7 +42,7 @@ Vector::Vector(const int n, double v)
   ierr = VecSet(d_petsc_vector, v);
   // Grab the underlying storage
   ierr = VecGetArray(d_petsc_vector, &d_value);
-  ierr = VecRestoreArray(d_petsc_vector, PETSC_NULL);
+  ierr = VecRestoreArray(d_petsc_vector, nullptr);
 #else
   d_value = new double[n];
   set(v);
@@ -67,7 +67,7 @@ Vector::Vector(const Vector &x)
   ierr = VecCopy(x_v, d_petsc_vector);
   // Grab the underlying storage
   ierr = VecGetArray(d_petsc_vector, &d_value);
-  ierr = VecRestoreArray(d_petsc_vector, PETSC_NULL);
+  ierr = VecRestoreArray(d_petsc_vector, nullptr);
 #else
   d_value = new double[d_size];
   set(0.0);
@@ -144,7 +144,7 @@ Vector::Vector(Vec pv)
 {
   PetscErrorCode ierr;
   ierr = VecGetArray(pv, &d_value);
-  ierr = VecRestoreArray(pv, PETSC_NULL);
+  ierr = VecRestoreArray(pv, nullptr);
   ierr = VecGetSize(pv, &d_size);
   d_petsc_vector = pv;
   Ensure(!ierr);
@@ -185,7 +185,7 @@ void Vector::resize(const int n, const double v)
   // grab the underlying storage
   PetscErrorCode ierr;
   ierr = VecGetArray(d_petsc_vector, &d_value);
-  ierr = VecRestoreArray(d_petsc_vector, PETSC_NULL);
+  ierr = VecRestoreArray(d_petsc_vector, nullptr);
 #else
   if (d_size) delete [] d_value;
   d_size = n;
@@ -229,5 +229,4 @@ void Vector::print_matlab(std::string filename) const
 
 
 } // end namespace callow
-
 

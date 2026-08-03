@@ -32,11 +32,27 @@ inline PetscErrorCode shell_multiply_wrapper(Mat A, Vec x, Vec y)
   ierr = MatShellGetContext(A, &context);
   Assert(!ierr);
   MatrixShell* foo = (MatrixShell*) context;
-  // wrap the petsc vectors
-  Vector X(x);
-  Vector Y(y);
-  // call the actual apply operator.
-  foo->multiply(X, Y);
+
+  PetscInt n_x;
+  PetscInt n_y;
+  const PetscScalar *x_values;
+  PetscScalar *y_values;
+  ierr = VecGetSize(x, &n_x);
+  if (ierr) return ierr;
+  ierr = VecGetSize(y, &n_y);
+  if (ierr) return ierr;
+  ierr = VecGetArrayRead(x, &x_values);
+  if (ierr) return ierr;
+  ierr = VecGetArray(y, &y_values);
+  if (ierr) return ierr;
+  {
+    Vector X(static_cast<int>(n_x), const_cast<double*>(x_values));
+    Vector Y(static_cast<int>(n_y), y_values);
+    foo->multiply(X, Y);
+  }
+  ierr = VecRestoreArray(y, &y_values);
+  if (ierr) return ierr;
+  ierr = VecRestoreArrayRead(x, &x_values);
   return ierr;
 }
 #endif

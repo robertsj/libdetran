@@ -78,6 +78,19 @@ struct QuadraticSurfaceFactory
     return std::make_shared<QS>(1,1,1, 0,0,0, -2*x0,-2*y0,-2*z0, x0*x0+y0*y0+z0*z0-r*r);
   }
 
+  /// ((x-x0)/rx)^2 + ((y-y0)/ry)^2 + ((z-z0)/rz)^2 = 1
+  static SP_surface CreateSpheroid(c_dbl x0, c_dbl y0, c_dbl z0,
+                                   c_dbl rx, c_dbl ry, c_dbl rz)
+  {
+    const double ax = 1.0 / (rx * rx);
+    const double ay = 1.0 / (ry * ry);
+    const double az = 1.0 / (rz * rz);
+    return std::make_shared<QS>(
+        ax, ay, az, 0, 0, 0,
+        -2*ax*x0, -2*ay*y0, -2*az*z0,
+        ax*x0*x0 + ay*y0*y0 + az*z0*z0 - 1.0);
+  }
+
 };
 
 } // end namespace detran_geometry

@@ -59,10 +59,17 @@ bool Region::contains(const Point &r)
 {
   Require(d_node);
 
-  // If we have a bounding box, eliminate any points not in the box
+  // If we have a bounding box, eliminate any points not in the box.
   if (d_have_bound)
-    if (r > d_bounds[0] && r < d_bounds[1])
-      return d_node->contains(r);
+  {
+    if (r.x() < d_bounds[0].x() || r.x() > d_bounds[1].x())
+      return false;
+    if (r.y() < d_bounds[0].y() || r.y() > d_bounds[1].y())
+      return false;
+    if (d_have_bound_z &&
+        (r.z() < d_bounds[0].z() || r.z() > d_bounds[1].z()))
+      return false;
+  }
   return d_node->contains(r);
 }
 

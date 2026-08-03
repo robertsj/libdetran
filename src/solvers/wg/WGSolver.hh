@@ -13,6 +13,7 @@
 #include "angle/MomentToDiscrete.hh"
 #include "transport/Sweeper.hh"
 #include "transport/Sweeper2DMOC.hh"
+#include "transport/Sweeper3DMOC.hh"
 #include "transport/SweepSource.hh"
 #include "utilities/MathUtilities.hh"
 #include <string>

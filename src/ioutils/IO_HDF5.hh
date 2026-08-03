@@ -14,6 +14,7 @@
 #include "detran_config.hh"
 #include "material/Material.hh"
 #include "geometry/Mesh.hh"
+#include "geometry/TrackCollection.hh"
 #include "utilities/DBC.hh"
 #include "utilities/InputDB.hh"
 #include <memory>
@@ -67,6 +68,8 @@ public:
   typedef detran_utilities::InputDB::SP_input       SP_input;
   typedef detran_material::Material::SP_material    SP_material;
   typedef detran_geometry::Mesh::SP_mesh            SP_mesh;
+  typedef detran_geometry::TrackCollection::SP_trackcollection
+                                                       SP_trackcollection;
   typedef detran_utilities::vec_int                 vec_int;
   typedef detran_utilities::vec_dbl                 vec_dbl;
 
@@ -108,6 +111,16 @@ public:
    */
   void write(SP_mesh mesh);
 
+  /**
+   *  @brief Write deterministic track products for inspection/reuse.
+   *
+   *  Tracks are stored under /geometry/products/tracks as backend-neutral
+   *  column datasets.  Segment path coordinates s_in/s_out are accumulated
+   *  from the ordered segment lengths and record the path context at each
+   *  segment entrance and exit.
+   */
+  void write(SP_trackcollection tracks);
+
   /// Close an HDF5 file if open.
   void close();
 
@@ -119,6 +132,9 @@ public:
 
   /// Get a mesh from file.
   SP_mesh read_mesh();
+
+  /// Get deterministic track products from file.
+  SP_trackcollection read_trackcollection();
 
 private:
 
@@ -140,6 +156,8 @@ private:
   SP_material d_material;
   /// Mesh
   SP_mesh d_mesh;
+  /// Tracks
+  SP_trackcollection d_tracks;
 
   //-------------------------------------------------------------------------//
   // IMPLEMENTATION

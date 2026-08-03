@@ -32,14 +32,18 @@ inline void Equation_SC_MOC::solve(const size_t       region,
   Require(region < d_mesh->number_cells());
 
   double sigma = d_material->sigma_t(d_mat_map[region], d_g);
-  double length_over_sin = length * d_inv_sin[d_polar];
+  // 2-D tracks are projected onto x-y; 3-D tracks are full paths already.
+  double optical_length = length;
+  if (d_mesh->dimension() == 2)
+    optical_length *= d_inv_sin[d_polar];
+  d_last_segment_optical_length = optical_length;
   double inv_volume = 1.0 / d_mesh->volume(region);
 
   // Coefficients from Hebert.
-  double A = std::exp(-sigma * length_over_sin);
+  double A = std::exp(-sigma * optical_length);
   double B = (1.0 - A) / sigma;
-  double C = (length_over_sin / sigma) * (1.0 - B / length_over_sin);
-  //double C = (length_over_sin / sigma) * (1.0 - (1.0-A)/(length_over_sin*sigma));
+  double C = (optical_length / sigma) * (1.0 - B / optical_length);
+  //double C = (optical_length / sigma) * (1.0 - (1.0-A)/(optical_length*sigma));
 
   // Segment outgoing angular flux.
   psi_out = A * psi_in + B * source[region];
@@ -51,7 +55,7 @@ inline void Equation_SC_MOC::solve(const size_t       region,
 //    cout << "  psi_in = " << psi_in << endl;
 //    cout << " psi_out = " << psi_out << endl;
 //    cout << "   sigma = " << sigma << endl;
-//    cout << " L / sin = " << length_over_sin << endl;
+//    cout << " optical length = " << optical_length << endl;
 //    cout << "       A = " << A << endl;
 //    cout << "       B = " << B << endl;
 //    cout << "  source = " << source[region] << endl;
@@ -59,9 +63,10 @@ inline void Equation_SC_MOC::solve(const size_t       region,
 //  Ensure(source[region] > 0.0 ? psi_out > 0.0 : true);
 
   // Segment average angular flux.
-  double psi_average = (1.0 / length_over_sin) * (B * psi_in + C * source[region]);
+  double psi_average = (1.0 / optical_length) * (B * psi_in + C * source[region]);
+  d_last_segment_angular_flux = psi_average;
 
-//  cout << "        t = " << length_over_sin << endl;
+//  cout << "        t = " << optical_length << endl;
 //  cout << "        A = " << A << endl;
 //  cout << "        B = " << B << endl;
 //  cout << "        C = " << C << endl;

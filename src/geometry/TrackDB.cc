@@ -7,84 +7,40 @@
 //----------------------------------------------------------------------------//
 
 #include "TrackDB.hh"
+#include "angle/ProductQuadrature.hh"
 #include "utilities/TinyVector.hh"
-#include <iostream>
+#include <algorithm>
 
 namespace detran_geometry
 {
-#define COUT(c) std::cout << c << std::endl;
 
 //----------------------------------------------------------------------------//
 TrackDB::TrackDB(SP_quadrature q, const map_track& tracks)
-  : d_quadrature(q)
-  , d_tracks(tracks)
+  : Base(tracks)
+  , d_quadrature(q)
 {
   Require(d_quadrature);
+  set_quadrature_weights();
 }
 
 //----------------------------------------------------------------------------//
-std::vector<double> TrackDB::volume() const
+TrackDB::TrackDB(SP_quadrature q, const TrackCollection& tracks)
+  : Base(tracks)
+  , d_quadrature(q)
 {
-  // compute volumes from track widths, segment lengths, and
-  // angular weights.
-  std::map<int, double> volume_appx;
-  double total_angle_weight = 0;
-  for (auto &angle_tracks: d_tracks)
+  Require(d_quadrature);
+  set_quadrature_weights();
+}
+
+//----------------------------------------------------------------------------//
+void TrackDB::set_quadrature_weights()
+{
+  for (auto &angle_tracks: tracks())
   {
+    int o = angle_tracks.first.first;
     int a = angle_tracks.first.second;
-    double angle_weight = d_quadrature->weight(a);
-    total_angle_weight += angle_weight;
-    for (auto track: angle_tracks.second)
-    {
-      for (auto segment: track->segments())
-      {
-        int region = segment.region();
-        double dV = segment.length() * track->spatial_weight() * angle_weight;
-        COUT(" region = " << region << " dV = " << dV << " angle_weight = " << angle_weight);
-        if (volume_appx.count(region)==0)
-          volume_appx[region] = 0.0;
-        volume_appx[region] += dV;
-      }
-    }
+    set_weight(o, a, d_quadrature->weight(a));
   }
-  COUT(" total_angle_weight = " << total_angle_weight);
-  // could check angular weight
-  std::vector<double> volume_appx_v(volume_appx.size(), 0.0);
-  for (auto &v: volume_appx)
-  {
-    auto r = v.first;
-    Assertv(r < volume_appx.size(), "missing region?"); // regions should be 0, 1, ...
-    volume_appx_v[r] = v.second / total_angle_weight;
-  }
-
-  return volume_appx_v;
-}
-
-
-//----------------------------------------------------------------------------//
-void TrackDB::normalize(const std::vector<double> &ref_volume)
-{
-  std::vector<double> appx_volume = volume();
-  Assert(ref_volume.size()==appx_volume.size());
-
-  for (int r = 0; r < ref_volume.size(); r++)
-  {
-    std::cout << " REGION: " << r
-              << " volume: " << ref_volume[r]
-              << "   appx: " << appx_volume[r] << std::endl;
-  }
-
-  for (auto &angle_tracks: d_tracks)
-   {
-     for (auto track: angle_tracks.second)
-     {
-       for (auto& segment: track->segments())
-       {
-         int r = segment.region();
-         segment.scale(ref_volume[r] / appx_volume[r]);
-       }
-     }
-   }
 }
 
 //----------------------------------------------------------------------------//
@@ -149,28 +105,6 @@ void TrackDB::sort()
 //      }
 //    }
 //  }
-}
-
-//----------------------------------------------------------------------------//
-void TrackDB::display() const
-{
-  using std::cout;
-  using std::endl;
-  cout << endl;
-  cout << "------------" << endl;
-  cout << "TrackDB data" << endl;
-  cout << "------------" << endl;
-  cout << endl << endl;
-  for (auto &angle_tracks : d_tracks)
-  {
-    int o = angle_tracks.first.first;
-    int a = angle_tracks.first.second;
-    cout << "  octant =  " << o << "  angle = " << a << endl;
-    for (auto track : angle_tracks.second)
-    {
-      cout << *track << endl;
-    }
-  }
 }
 
 } // end namespace detran_geometry

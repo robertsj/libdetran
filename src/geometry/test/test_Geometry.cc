@@ -14,7 +14,6 @@
 #include "geometry/Geometry.hh"
 #include "geometry/Mesh2D.hh"
 #include "geometry/Mesh3D.hh"
-#include "callow/utils/Initialization.hh"
 #include <cmath>
 #define COUT(c) std::cout << c << std::endl;
 
@@ -26,9 +25,7 @@ using std::endl;
 
 int main(int argc, char *argv[])
 {
-  callow_initialize(argc, argv);
   RUN(argc, argv);
-  callow_finalize();
 }
 
 //----------------------------------------------------------------------------//

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "Tracker.hh"
+#include "Geometry.hh"
 #include "RegionFactory.hh"
 #include "Mesh2D.hh"
 #include "Mesh3D.hh"
@@ -8,7 +9,6 @@
 #include "angle/QuadratureFactory.hh"
 #include "angle/UserQuadrature.hh"
 #include "ioutils/PSPlotter.hh"
-#include "callow/utils/Initialization.hh"
 #include <cmath>
 
 
@@ -76,4 +76,36 @@ TEST(Tracker, TrackerBasic2D)
   EXPECT_DOUBLE_EQ(tracks[1]->segment(0).length(), c);
 
   // \todo Probably check all quadrants!
+}
+
+TEST(Tracker, TrackerReplicatesTracksForEveryPolarLevel)
+{
+  vec_dbl cm(2, 0.0);
+  cm[1] = 1.0;
+  vec_int fm(1,  1);
+  vec_int mt(1,  0);
+  Mesh::SP_mesh mesh(new Mesh2D(fm, fm, cm, cm, mt));
+
+  InputDB::SP_input db = std::make_shared<InputDB>();
+  db->put<double>("tracker_maximum_spacing", 1.0);
+  db->put<int>("tracker_minimum_number", 2);
+  db->put<std::string>("tracker_spatial_quad_type", "uniform");
+  db->put<std::string>("quad_type", "u-dgl");
+  db->put<int>("quad_number_azimuth_octant", 1);
+  db->put<int>("quad_number_polar_octant", 2);
+
+  auto q = std::dynamic_pointer_cast<ProductQuadrature>(
+      QuadratureFactory::build(db, 2));
+  Tracker tracker(db, q);
+  auto tracks = tracker.track(std::make_shared<Geometry>(mesh));
+
+  for (int o = 0; o < q->number_octants(); ++o)
+  {
+    for (int a = 0; a < q->number_angles_octant(); ++a)
+    {
+      EXPECT_EQ(tracks->number_tracks(o, a), 4);
+      EXPECT_TRUE(tracks->has_weight(o, a));
+      EXPECT_DOUBLE_EQ(tracks->weight(o, a), q->weight(a));
+    }
+  }
 }

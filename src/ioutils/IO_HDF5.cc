@@ -14,12 +14,131 @@
 #include "geometry/Mesh1D.hh"
 #include "geometry/Mesh2D.hh"
 #include "geometry/Mesh3D.hh"
+#include <cmath>
 #include <sstream>
 
 namespace detran_ioutils
 {
 
 #ifdef DETRAN_ENABLE_HDF5
+
+namespace
+{
+
+//---------------------------------------------------------------------------//
+hid_t create_or_open_group(hid_t root, const char* name)
+{
+  if (H5Lexists(root, name, H5P_DEFAULT) > 0)
+    return H5Gopen(root, name, H5P_DEFAULT);
+  return H5Gcreate(root, name, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+}
+
+//---------------------------------------------------------------------------//
+hid_t create_fresh_group(hid_t root, const char* name)
+{
+  if (H5Lexists(root, name, H5P_DEFAULT) > 0)
+    H5Ldelete(root, name, H5P_DEFAULT);
+  return H5Gcreate(root, name, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+}
+
+//---------------------------------------------------------------------------//
+hid_t open_required_group(hid_t root, const char* name)
+{
+  Insist(H5Lexists(root, name, H5P_DEFAULT) > 0,
+    std::string("Required HDF5 group missing: ") + name);
+  return H5Gopen(root, name, H5P_DEFAULT);
+}
+
+//---------------------------------------------------------------------------//
+void write_int_dataset(hid_t group, const char* name,
+                       const std::vector<int> &values)
+{
+  Require(values.size() > 0);
+  hsize_t dims[1] = {values.size()};
+  hid_t space = H5Screate_simple(1, dims, NULL);
+  hid_t dset = H5Dcreate(group, name, H5T_NATIVE_INT, space,
+                         H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+  herr_t status = H5Dwrite(dset, H5T_NATIVE_INT, H5S_ALL, H5S_ALL,
+                           H5P_DEFAULT, &values[0]);
+  status = H5Dclose(dset);
+  status = H5Sclose(space);
+}
+
+//---------------------------------------------------------------------------//
+void write_double_dataset(hid_t group, const char* name,
+                          const std::vector<double> &values,
+                          const std::vector<hsize_t> &dims)
+{
+  Require(values.size() > 0);
+  Require(dims.size() > 0);
+  hsize_t size = 1;
+  for (int d = 0; d < dims.size(); ++d)
+    size *= dims[d];
+  Require(size == values.size());
+
+  hid_t space = H5Screate_simple(dims.size(), &dims[0], NULL);
+  hid_t dset = H5Dcreate(group, name, H5T_NATIVE_DOUBLE, space,
+                         H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+  herr_t status = H5Dwrite(dset, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL,
+                           H5P_DEFAULT, &values[0]);
+  status = H5Dclose(dset);
+  status = H5Sclose(space);
+}
+
+//---------------------------------------------------------------------------//
+void read_int_dataset(hid_t group, const char* name,
+                      std::vector<int> &values)
+{
+  Insist(H5Lexists(group, name, H5P_DEFAULT) > 0,
+    std::string("Required HDF5 dataset missing: ") + name);
+  hid_t dset = H5Dopen(group, name, H5P_DEFAULT);
+  hid_t space = H5Dget_space(dset);
+  int rank = H5Sget_simple_extent_ndims(space);
+  Insist(rank > 0, "Expected an array dataset.");
+  std::vector<hsize_t> dims(rank, 0);
+  H5Sget_simple_extent_dims(space, &dims[0], NULL);
+  hsize_t size = 1;
+  for (int d = 0; d < rank; ++d)
+    size *= dims[d];
+  values.assign(size, 0);
+  herr_t status = H5Dread(dset, H5T_NATIVE_INT, H5S_ALL, H5S_ALL,
+                          H5P_DEFAULT, &values[0]);
+  status = H5Sclose(space);
+  status = H5Dclose(dset);
+}
+
+//---------------------------------------------------------------------------//
+void read_double_dataset(hid_t group, const char* name,
+                         std::vector<double> &values,
+                         std::vector<hsize_t> &dims)
+{
+  Insist(H5Lexists(group, name, H5P_DEFAULT) > 0,
+    std::string("Required HDF5 dataset missing: ") + name);
+  hid_t dset = H5Dopen(group, name, H5P_DEFAULT);
+  hid_t space = H5Dget_space(dset);
+  int rank = H5Sget_simple_extent_ndims(space);
+  Insist(rank > 0, "Expected an array dataset.");
+  dims.assign(rank, 0);
+  H5Sget_simple_extent_dims(space, &dims[0], NULL);
+  hsize_t size = 1;
+  for (int d = 0; d < rank; ++d)
+    size *= dims[d];
+  values.assign(size, 0.0);
+  herr_t status = H5Dread(dset, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL,
+                          H5P_DEFAULT, &values[0]);
+  status = H5Sclose(space);
+  status = H5Dclose(dset);
+}
+
+//---------------------------------------------------------------------------//
+void read_double_dataset(hid_t group, const char* name,
+                         std::vector<double> &values)
+{
+  std::vector<hsize_t> dims;
+  read_double_dataset(group, name, values, dims);
+}
+
+} // end anonymous namespace
 
 //---------------------------------------------------------------------------//
 IO_HDF5::IO_HDF5(std::string filename)
@@ -193,6 +312,146 @@ void IO_HDF5::write(SP_mesh mesh)
 
   status = write_map(group, "mesh_map", map);
   Assert(status);
+}
+
+//---------------------------------------------------------------------------//
+void IO_HDF5::write(SP_trackcollection tracks)
+{
+  Require(tracks);
+
+  if (!d_open) open(HDF5_OVERWRITE);
+
+  hid_t geometry = create_or_open_group(d_file_id, "geometry");
+  hid_t products = create_or_open_group(geometry, "products");
+  hid_t root = create_fresh_group(products, "tracks");
+
+  hid_t directions = H5Gcreate(root, "directions",
+                               H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+  hid_t track_group = H5Gcreate(root, "tracks",
+                                H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+  hid_t segments = H5Gcreate(root, "segments",
+                             H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
+
+  std::map<detran_geometry::TrackCollection::key_type, int> direction_index;
+  std::vector<int> direction_key0;
+  std::vector<int> direction_key1;
+  std::vector<double> direction_weight;
+
+  std::vector<int> track_direction_index;
+  std::vector<int> track_local_index;
+  std::vector<int> track_identifier;
+  std::vector<int> track_segment_offset;
+  std::vector<int> track_segment_count;
+  std::vector<double> track_enter;
+  std::vector<double> track_exit;
+  std::vector<double> track_spatial_weight;
+  std::vector<double> track_length;
+
+  std::vector<int> segment_track_index;
+  std::vector<int> segment_index;
+  std::vector<int> segment_region_id;
+  std::vector<double> segment_length;
+  std::vector<double> segment_s_in;
+  std::vector<double> segment_s_out;
+
+  int d = 0;
+  int t = 0;
+  int s = 0;
+  const detran_geometry::TrackCollection::map_track &all_tracks =
+    tracks->tracks();
+  for (auto angle_tracks : all_tracks)
+  {
+    const int key0 = angle_tracks.first.first;
+    const int key1 = angle_tracks.first.second;
+    direction_index[angle_tracks.first] = d++;
+    direction_key0.push_back(key0);
+    direction_key1.push_back(key1);
+    direction_weight.push_back(tracks->weight(key0, key1));
+
+    int local_track = 0;
+    for (auto track : angle_tracks.second)
+    {
+      Require(track);
+      track_direction_index.push_back(direction_index[angle_tracks.first]);
+      track_local_index.push_back(local_track++);
+      track_identifier.push_back(track->identifier());
+      track_segment_offset.push_back(s);
+      track_segment_count.push_back(track->number_segments());
+      track_enter.push_back(track->enter().x());
+      track_enter.push_back(track->enter().y());
+      track_enter.push_back(track->enter().z());
+      track_exit.push_back(track->exit().x());
+      track_exit.push_back(track->exit().y());
+      track_exit.push_back(track->exit().z());
+      track_spatial_weight.push_back(track->spatial_weight());
+
+      double path_length = 0.0;
+      for (int si = 0; si < track->number_segments(); ++si)
+      {
+        const detran_geometry::Segment &segment = track->segment(si);
+        segment_track_index.push_back(t);
+        segment_index.push_back(si);
+        segment_region_id.push_back(segment.region());
+        segment_length.push_back(segment.length());
+        segment_s_in.push_back(path_length);
+        path_length += segment.length();
+        segment_s_out.push_back(path_length);
+        ++s;
+      }
+      track_length.push_back(path_length);
+      ++t;
+    }
+  }
+
+  Require(direction_key0.size() > 0);
+  Require(track_direction_index.size() > 0);
+  Require(segment_region_id.size() > 0);
+
+  int schema_version = 1;
+  int number_directions = direction_key0.size();
+  int number_tracks = track_direction_index.size();
+  int number_segments = segment_region_id.size();
+  write_scalar_attribute(root, "schema_version", schema_version);
+  write_scalar_attribute(root, "number_directions", number_directions);
+  write_scalar_attribute(root, "number_tracks", number_tracks);
+  write_scalar_attribute(root, "number_segments", number_segments);
+
+  write_int_dataset(directions, "key0", direction_key0);
+  write_int_dataset(directions, "key1", direction_key1);
+  write_double_dataset(directions, "weight", direction_weight,
+                       {direction_weight.size()});
+
+  write_int_dataset(track_group, "direction_index", track_direction_index);
+  write_int_dataset(track_group, "local_index", track_local_index);
+  write_int_dataset(track_group, "identifier", track_identifier);
+  write_int_dataset(track_group, "segment_offset", track_segment_offset);
+  write_int_dataset(track_group, "segment_count", track_segment_count);
+  write_double_dataset(track_group, "enter", track_enter,
+                       {track_direction_index.size(), 3});
+  write_double_dataset(track_group, "exit", track_exit,
+                       {track_direction_index.size(), 3});
+  write_double_dataset(track_group, "spatial_weight", track_spatial_weight,
+                       {track_spatial_weight.size()});
+  write_double_dataset(track_group, "length", track_length,
+                       {track_length.size()});
+
+  write_int_dataset(segments, "track_index", segment_track_index);
+  write_int_dataset(segments, "local_index", segment_index);
+  write_int_dataset(segments, "region_id", segment_region_id);
+  write_double_dataset(segments, "length", segment_length,
+                       {segment_length.size()});
+  write_double_dataset(segments, "s_in", segment_s_in,
+                       {segment_s_in.size()});
+  write_double_dataset(segments, "s_out", segment_s_out,
+                       {segment_s_out.size()});
+
+  herr_t status;
+  status = H5Gclose(segments);
+  status = H5Gclose(track_group);
+  status = H5Gclose(directions);
+  status = H5Gclose(root);
+  status = H5Gclose(products);
+  status = H5Gclose(geometry);
 }
 
 //---------------------------------------------------------------------------//
@@ -407,6 +666,148 @@ detran_geometry::Mesh::SP_mesh IO_HDF5::read_mesh()
 }
 
 //---------------------------------------------------------------------------//
+IO_HDF5::SP_trackcollection IO_HDF5::read_trackcollection()
+{
+  // Open the file if necessary.
+  if (!d_open) open(HDF5_READ_ONLY);
+
+  hid_t geometry = open_required_group(d_file_id, "geometry");
+  hid_t products = open_required_group(geometry, "products");
+  hid_t root = open_required_group(products, "tracks");
+  hid_t directions = open_required_group(root, "directions");
+  hid_t track_group = open_required_group(root, "tracks");
+  hid_t segments = open_required_group(root, "segments");
+
+  std::vector<int> direction_key0;
+  std::vector<int> direction_key1;
+  std::vector<double> direction_weight;
+  read_int_dataset(directions, "key0", direction_key0);
+  read_int_dataset(directions, "key1", direction_key1);
+  read_double_dataset(directions, "weight", direction_weight);
+
+  std::vector<int> track_direction_index;
+  std::vector<int> track_segment_offset;
+  std::vector<int> track_segment_count;
+  std::vector<double> track_enter;
+  std::vector<double> track_exit;
+  std::vector<double> track_spatial_weight;
+  std::vector<double> track_length;
+  std::vector<hsize_t> point_dims;
+  read_int_dataset(track_group, "direction_index", track_direction_index);
+  read_int_dataset(track_group, "segment_offset", track_segment_offset);
+  read_int_dataset(track_group, "segment_count", track_segment_count);
+  read_double_dataset(track_group, "enter", track_enter, point_dims);
+  Insist(point_dims.size() == 2 && point_dims[1] == 3,
+    "Track entrance points must be stored as an N by 3 dataset.");
+  read_double_dataset(track_group, "exit", track_exit, point_dims);
+  Insist(point_dims.size() == 2 && point_dims[1] == 3,
+    "Track exit points must be stored as an N by 3 dataset.");
+  read_double_dataset(track_group, "spatial_weight", track_spatial_weight);
+  read_double_dataset(track_group, "length", track_length);
+
+  std::vector<int> segment_track_index;
+  std::vector<int> segment_region_id;
+  std::vector<double> segment_length;
+  std::vector<double> segment_s_in;
+  std::vector<double> segment_s_out;
+  read_int_dataset(segments, "track_index", segment_track_index);
+  read_int_dataset(segments, "region_id", segment_region_id);
+  read_double_dataset(segments, "length", segment_length);
+  read_double_dataset(segments, "s_in", segment_s_in);
+  read_double_dataset(segments, "s_out", segment_s_out);
+
+  const int number_directions = direction_key0.size();
+  const int number_tracks = track_direction_index.size();
+  const int number_segments = segment_region_id.size();
+  Insist(direction_key1.size() == number_directions,
+    "Track direction key datasets differ in size.");
+  Insist(direction_weight.size() == number_directions,
+    "Track direction weights do not match direction count.");
+  Insist(track_segment_offset.size() == number_tracks,
+    "Track segment offsets do not match track count.");
+  Insist(track_segment_count.size() == number_tracks,
+    "Track segment counts do not match track count.");
+  Insist(track_spatial_weight.size() == number_tracks,
+    "Track spatial weights do not match track count.");
+  Insist(track_length.size() == number_tracks,
+    "Track lengths do not match track count.");
+  Insist(track_enter.size() == 3 * number_tracks,
+    "Track entrance dataset does not match track count.");
+  Insist(track_exit.size() == 3 * number_tracks,
+    "Track exit dataset does not match track count.");
+  Insist(segment_track_index.size() == number_segments,
+    "Segment track indices do not match segment count.");
+  Insist(segment_length.size() == number_segments,
+    "Segment lengths do not match segment count.");
+  Insist(segment_s_in.size() == number_segments,
+    "Segment s_in values do not match segment count.");
+  Insist(segment_s_out.size() == number_segments,
+    "Segment s_out values do not match segment count.");
+
+  std::vector<detran_geometry::TrackCollection::key_type> keys;
+  detran_geometry::TrackCollection::map_track map;
+  for (int di = 0; di < number_directions; ++di)
+  {
+    keys.push_back(detran_geometry::TrackCollection::key_type
+                   (direction_key0[di], direction_key1[di]));
+    map[keys.back()] = detran_geometry::TrackCollection::vec_track();
+  }
+
+  for (int ti = 0; ti < number_tracks; ++ti)
+  {
+    const int di = track_direction_index[ti];
+    Insist(di >= 0 && di < number_directions,
+      "Track references an invalid direction index.");
+
+    detran_geometry::Point enter(track_enter[3 * ti],
+                                 track_enter[3 * ti + 1],
+                                 track_enter[3 * ti + 2]);
+    detran_geometry::Point exit(track_exit[3 * ti],
+                                track_exit[3 * ti + 1],
+                                track_exit[3 * ti + 2]);
+    detran_geometry::Track::SP_track track(
+      new detran_geometry::Track(enter, exit, track_spatial_weight[ti]));
+
+    double path_length = 0.0;
+    const int offset = track_segment_offset[ti];
+    const int count = track_segment_count[ti];
+    Insist(offset >= 0 && count >= 0 && offset + count <= number_segments,
+      "Track segment range is invalid.");
+    for (int sj = 0; sj < count; ++sj)
+    {
+      const int si = offset + sj;
+      Insist(segment_track_index[si] == ti,
+        "Segment track index is inconsistent with track offsets.");
+      Insist(std::fabs(segment_s_in[si] - path_length) < 1.0e-12,
+        "Segment s_in is inconsistent with accumulated length.");
+      path_length += segment_length[si];
+      Insist(std::fabs(segment_s_out[si] - path_length) < 1.0e-12,
+        "Segment s_out is inconsistent with accumulated length.");
+      track->add_segment(detran_geometry::Segment(segment_region_id[si],
+                                                  segment_length[si]));
+    }
+    Insist(std::fabs(track_length[ti] - path_length) < 1.0e-12,
+      "Track length is inconsistent with accumulated segment length.");
+    map[keys[di]].push_back(track);
+  }
+
+  SP_trackcollection tracks(new detran_geometry::TrackCollection(map));
+  for (int di = 0; di < number_directions; ++di)
+    tracks->set_weight(keys[di].first, keys[di].second, direction_weight[di]);
+
+  herr_t status;
+  status = H5Gclose(segments);
+  status = H5Gclose(track_group);
+  status = H5Gclose(directions);
+  status = H5Gclose(root);
+  status = H5Gclose(products);
+  status = H5Gclose(geometry);
+
+  Ensure(tracks);
+  return tracks;
+}
+
+//---------------------------------------------------------------------------//
 herr_t find_db_groups(hid_t              loc_id,
                       const char        *name,
                       const H5L_info_t  *info,
@@ -484,6 +885,9 @@ void IO_HDF5::write(SP_material mat){}
 void IO_HDF5::write(SP_mesh mesh){}
 
 //-------------------------------------------------------------------------//
+void IO_HDF5::write(SP_trackcollection tracks){}
+
+//-------------------------------------------------------------------------//
 void IO_HDF5::close(){}
 
 //-------------------------------------------------------------------------//
@@ -494,6 +898,12 @@ IO_HDF5::SP_material IO_HDF5::read_material(){return SP_material(0);}
 
 //-------------------------------------------------------------------------//
 IO_HDF5::SP_mesh IO_HDF5::read_mesh(){return SP_mesh(0);}
+
+//-------------------------------------------------------------------------//
+IO_HDF5::SP_trackcollection IO_HDF5::read_trackcollection()
+{
+  return SP_trackcollection(0);
+}
 
 #endif // DETRAN_ENABLE_HDF5
 

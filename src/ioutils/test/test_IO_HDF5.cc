@@ -12,12 +12,14 @@
         FUNC(test_IO_HDF5_input)      \
         FUNC(test_IO_HDF5_material)   \
         FUNC(test_IO_HDF5_mesh)       \
-        FUNC(test_IO_HDF5_nested)
+        FUNC(test_IO_HDF5_nested)     \
+        FUNC(test_IO_HDF5_tracks)
 
 // Detran headers
 #include "utilities/TestDriver.hh"
 #include "ioutils/IO_HDF5.hh"
 #include "geometry/Mesh3D.hh"
+#include "geometry/TrackCollection.hh"
 
 using namespace detran_test;
 using namespace detran_utilities;
@@ -30,6 +32,70 @@ int main(int argc, char *argv[])
 {
   RUN(argc, argv);
 }
+
+namespace
+{
+
+struct HDF5Vector
+{
+  std::vector<hsize_t> dims;
+  vec_dbl values;
+};
+
+HDF5Vector read_double_vector(const char* filename, const char* dataset)
+{
+  HDF5Vector result;
+  hid_t file = H5Fopen(filename, H5F_ACC_RDONLY, H5P_DEFAULT);
+  hid_t dset = H5Dopen(file, dataset, H5P_DEFAULT);
+  hid_t space = H5Dget_space(dset);
+
+  int rank = H5Sget_simple_extent_ndims(space);
+  result.dims.resize(rank);
+  H5Sget_simple_extent_dims(space, &result.dims[0], NULL);
+
+  hsize_t size = 1;
+  for (int d = 0; d < rank; ++d)
+    size *= result.dims[d];
+  result.values.resize(size);
+  H5Dread(dset, H5T_NATIVE_DOUBLE, H5S_ALL, H5S_ALL,
+          H5P_DEFAULT, &result.values[0]);
+
+  H5Sclose(space);
+  H5Dclose(dset);
+  H5Fclose(file);
+  return result;
+}
+
+TrackCollection::SP_trackcollection build_scaffold_tracks()
+{
+  // This is intentionally not a CSG-generated track set.  It is the smallest
+  // readable story for the HDF5 product schema: one direction with a
+  // three-segment path and a second direction with a single segment.
+  TrackCollection::map_track map;
+
+  TrackCollection::vec_track forward_tracks;
+  Track::SP_track t0(new Track(Point(0.0, 0.0, 0.0),
+                               Point(6.0, 0.0, 0.0), 0.25));
+  t0->add_segment(Segment(0, 1.0));
+  t0->add_segment(Segment(1, 2.0));
+  t0->add_segment(Segment(2, 3.0));
+  forward_tracks.push_back(t0);
+  map[TrackCollection::key_type(0, 0)] = forward_tracks;
+
+  TrackCollection::vec_track diagonal_tracks;
+  Track::SP_track t1(new Track(Point(0.0, 0.0, 0.0),
+                               Point(0.0, 4.0, 0.0), 0.50));
+  t1->add_segment(Segment(7, 4.0));
+  diagonal_tracks.push_back(t1);
+  map[TrackCollection::key_type(0, 1)] = diagonal_tracks;
+
+  TrackCollection::SP_trackcollection tracks(new TrackCollection(map));
+  tracks->set_weight(0, 0, 0.125);
+  tracks->set_weight(0, 1, 0.375);
+  return tracks;
+}
+
+} // end anonymous namespace
 
 //----------------------------------------------//
 // TEST DEFINITIONS
@@ -320,6 +386,88 @@ int test_IO_HDF5_nested(int argc, char *argv[])
 //  IO_HDF5 io2("test_nested.h5");
 //  InputDB::SP_input dbread;
 //  dbread = io.read_input();
+
+  return 0;
+}
+
+// Test the reusable HDF5 representation of a deterministic track product.
+int test_IO_HDF5_tracks(int argc, char *argv[])
+{
+  TrackCollection::SP_trackcollection tracks = build_scaffold_tracks();
+
+  IO_HDF5 io("test_tracks.h5");
+  io.write(tracks);
+  io.close();
+
+  // The segment context stores the cumulative path length entering and leaving
+  // each segment.  This is the first path-accumulated quantity downstream
+  // inspection tools can rely on without knowing how tracks were generated.
+  HDF5Vector s_in =
+    read_double_vector("test_tracks.h5",
+                       "/geometry/products/tracks/segments/s_in");
+  HDF5Vector s_out =
+    read_double_vector("test_tracks.h5",
+                       "/geometry/products/tracks/segments/s_out");
+
+  TEST(s_in.dims.size() == 1);
+  TEST(s_in.dims[0] == 4);
+  TEST(s_out.dims.size() == 1);
+  TEST(s_out.dims[0] == 4);
+  TEST(soft_equiv(s_in.values[0], 0.0));
+  TEST(soft_equiv(s_out.values[0], 1.0));
+  TEST(soft_equiv(s_in.values[1], 1.0));
+  TEST(soft_equiv(s_out.values[1], 3.0));
+  TEST(soft_equiv(s_in.values[2], 3.0));
+  TEST(soft_equiv(s_out.values[2], 6.0));
+  TEST(soft_equiv(s_in.values[3], 0.0));
+  TEST(soft_equiv(s_out.values[3], 4.0));
+
+  HDF5Vector enter =
+    read_double_vector("test_tracks.h5",
+                       "/geometry/products/tracks/tracks/enter");
+  TEST(enter.dims.size() == 2);
+  TEST(enter.dims[0] == 2);
+  TEST(enter.dims[1] == 3);
+  TEST(soft_equiv(enter.values[0], 0.0));
+  TEST(soft_equiv(enter.values[1], 0.0));
+  TEST(soft_equiv(enter.values[2], 0.0));
+
+  HDF5Vector track_length =
+    read_double_vector("test_tracks.h5",
+                       "/geometry/products/tracks/tracks/length");
+  TEST(track_length.dims.size() == 1);
+  TEST(track_length.dims[0] == 2);
+  TEST(soft_equiv(track_length.values[0], 6.0));
+  TEST(soft_equiv(track_length.values[1], 4.0));
+
+  TrackCollection::SP_trackcollection copy = io.read_trackcollection();
+  io.close();
+
+  TEST(copy->tracks().size() == 2);
+  TEST(copy->has_weight(0, 0));
+  TEST(copy->has_weight(0, 1));
+  TEST(soft_equiv(copy->weight(0, 0), 0.125));
+  TEST(soft_equiv(copy->weight(0, 1), 0.375));
+
+  TrackCollection::vec_track copied_forward = copy->tracks(0, 0);
+  TEST(copied_forward.size() == 1);
+  TEST(copied_forward[0]->number_segments() == 3);
+  TEST(copied_forward[0]->segment(0).region() == 0);
+  TEST(copied_forward[0]->segment(1).region() == 1);
+  TEST(copied_forward[0]->segment(2).region() == 2);
+  TEST(soft_equiv(copied_forward[0]->segment(0).length(), 1.0));
+  TEST(soft_equiv(copied_forward[0]->segment(1).length(), 2.0));
+  TEST(soft_equiv(copied_forward[0]->segment(2).length(), 3.0));
+  TEST(soft_equiv(copied_forward[0]->spatial_weight(), 0.25));
+  TEST(soft_equiv(copied_forward[0]->exit().x(), 6.0));
+
+  TrackCollection::vec_track copied_diagonal = copy->tracks(0, 1);
+  TEST(copied_diagonal.size() == 1);
+  TEST(copied_diagonal[0]->number_segments() == 1);
+  TEST(copied_diagonal[0]->segment(0).region() == 7);
+  TEST(soft_equiv(copied_diagonal[0]->segment(0).length(), 4.0));
+  TEST(soft_equiv(copied_diagonal[0]->spatial_weight(), 0.50));
+  TEST(soft_equiv(copied_diagonal[0]->exit().y(), 4.0));
 
   return 0;
 }

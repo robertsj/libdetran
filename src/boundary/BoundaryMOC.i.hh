@@ -10,6 +10,7 @@
 #ifndef detran_BOUNDARYMOC_I_HH_
 #define detran_BOUNDARYMOC_I_HH_
 
+#include <algorithm>
 #include <iostream>
 
 namespace detran
@@ -48,7 +49,16 @@ inline void BoundaryMOC<D>::update(const size_t g, const size_t o, const size_t 
 template <class D>
 inline void BoundaryMOC<D>::clear(const size_t g)
 {
-  /* ... */
+  Require(g < d_boundary_flux.size());
+  for (size_t angle = 0; angle < d_boundary_flux[g].size(); ++angle)
+  {
+    for (size_t inout = 0; inout < d_boundary_flux[g][angle].size(); ++inout)
+    {
+      std::fill(d_boundary_flux[g][angle][inout].begin(),
+                d_boundary_flux[g][angle][inout].end(),
+                0.0);
+    }
+  }
 }
 
 //---------------------------------------------------------------------------//
@@ -95,13 +105,12 @@ inline void
 BoundaryMOC<D>::feed_into(const size_t  o1, const size_t  a1, const size_t  t1,
                                 size_t &o2,       size_t &a2,       size_t &t2)
 {
-//  Require(o1 < d_quadrature->number_octants());
-//  Require(a1 < d_quadrature->number_angles_octant());
-//  int azimuth = d_quadrature->azimuth(a1);
-//  Require(t1 < d_quadrature->number_tracks(azimuth));
-//  o2 = d_feed_into[o1][a1][t1][0];
-//  a2 = d_feed_into[o1][a1][t1][1];
-//  t2 = d_feed_into[o1][a1][t1][2];
+  Require(o1 < d_feed_into.size());
+  Require(a1 < d_feed_into[o1].size());
+  Require(t1 < d_feed_into[o1][a1].size());
+  o2 = d_feed_into[o1][a1][t1][0];
+  a2 = d_feed_into[o1][a1][t1][1];
+  t2 = d_feed_into[o1][a1][t1][2];
 }
 
 //---------------------------------------------------------------------------//
@@ -110,13 +119,23 @@ inline void
 BoundaryMOC<D>::feed_from(const size_t  o1, const size_t  a1, const size_t  t1,
                                 size_t &o2,       size_t &a2,       size_t &t2)
 {
-//  Require(o1 < d_quadrature->number_octants());
-//  Require(a1 < d_quadrature->number_angles_octant());
-//  int azimuth = d_quadrature->azimuth(a1);
-//  Require(t1 < d_quadrature->number_tracks(azimuth));
-//  o2 = d_feed_from[o1][a1][t1][0];
-//  a2 = d_feed_from[o1][a1][t1][1];
-//  t2 = d_feed_from[o1][a1][t1][2];
+  Require(o1 < d_feed_from.size());
+  Require(a1 < d_feed_from[o1].size());
+  Require(t1 < d_feed_from[o1][a1].size());
+  o2 = d_feed_from[o1][a1][t1][0];
+  a2 = d_feed_from[o1][a1][t1][1];
+  t2 = d_feed_from[o1][a1][t1][2];
+}
+
+//---------------------------------------------------------------------------//
+template <class D>
+inline const typename BoundaryMOC<D>::vec_feed&
+BoundaryMOC<D>::feed_terms(const size_t o, const size_t a, const size_t t) const
+{
+  Require(o < d_feed_terms.size());
+  Require(a < d_feed_terms[o].size());
+  Require(t < d_feed_terms[o][a].size());
+  return d_feed_terms[o][a][t];
 }
 
 } // end namespace detran

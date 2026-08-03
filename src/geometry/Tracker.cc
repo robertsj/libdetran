@@ -7,15 +7,17 @@
 //----------------------------------------------------------------------------//
 
 #include "Tracker.hh"
+#include "Geometry.hh"
+#include "Mesh.hh"
 #include "QuadraticSurfaceFactory.hh"
+#include "TrackSegmenter.hh"
 #include "angle/QuadratureFactory.hh"
 #include "utilities/SoftEquivalence.hh"
-#include "utilities/MathUtilities.hh"
 #include <iostream>
 #include <cmath>
 #include <cfloat>
 
-#define TRKRMSG(c) std::cout << c << std::endl;
+#define TRKRMSG(c) do { } while (0);
 
 namespace detran_geometry
 {
@@ -60,33 +62,42 @@ Tracker::Tracker(SP_db db, SP_quadrature q)
 //----------------------------------------------------------------------------//
 
 //----------------------------------------------------------------------------//
-std::shared_ptr<TrackDB> Tracker::trackit(std::shared_ptr<Geometry> geo)
+std::shared_ptr<TrackCollection> Tracker::track(std::shared_ptr<Geometry> geo)
 {
   Require(geo);
   d_geometry = geo;
   d_X = d_geometry->width_x();
   d_Y = d_geometry->width_y();
   d_Z = d_geometry->width_z();
+  d_tracks.clear();
 
   TRKRMSG("generating track points...")
   if (d_quadrature->dimension() == 2)
     generate_tracks_2D_cartesian();
   else
     generate_tracks_3D_cartesian();
+  d_trackcollection = std::make_shared<TrackCollection>(d_tracks);
   TRKRMSG("segmentizing...")
-  for (auto& angle_track: d_tracks)
-  {
-    for (auto &track: angle_track.second)
-      segmentize(track);
-  }
+  TrackSegmenter::segmentize(d_geometry, *d_trackcollection);
   TRKRMSG("...tracking complete.");
+  for (auto &angle_tracks: d_trackcollection->tracks())
+  {
+    int o = angle_tracks.first.first;
+    int a = angle_tracks.first.second;
+    d_trackcollection->set_weight(o, a, d_quadrature->weight(a));
+  }
+  return d_trackcollection;
+}
 
-  d_trackdb = std::make_shared<TrackDB>(d_quadrature, d_tracks);
+//----------------------------------------------------------------------------//
+std::shared_ptr<TrackDB> Tracker::trackit(std::shared_ptr<Geometry> geo)
+{
+  d_trackdb = std::make_shared<TrackDB>(d_quadrature, *track(geo));
   return d_trackdb;
 }
 
 //----------------------------------------------------------------------------//
-std::shared_ptr<TrackDB> Tracker::trackit(Mesh::SP_mesh mesh)
+std::shared_ptr<TrackDB> Tracker::trackit(std::shared_ptr<Mesh> mesh)
 {
   auto geo = std::make_shared<Geometry>(mesh);
   return trackit(geo);
@@ -153,8 +164,8 @@ void Tracker::generate_tracks_2D_cartesian()
 	  std::vector<Track::SP_track> tracks;
 
 		// number of points on each face
-		int num_horz = std::max(d_minimum_number, (int)std::ceil(d_X / (d_average_width / Q.cos_phi(azi))));
-		int num_vert = std::max(d_minimum_number, (int)std::ceil(d_Y / (d_average_width / Q.sin_phi(azi))));
+		int num_horz = std::max(d_minimum_number, (int)std::ceil(d_X / (d_average_width / Q.sin_phi(azi))));
+		int num_vert = std::max(d_minimum_number, (int)std::ceil(d_Y / (d_average_width / Q.cos_phi(azi))));
 
 		// define quadratures
 		auto q_horz = QF::build_base(d_spatial_quad_type, num_horz, 0.0, d_X);
@@ -167,7 +178,7 @@ void Tracker::generate_tracks_2D_cartesian()
 		  {
 		    Point entry(x[j], y[j]);
 		    Point exit = find_exit(entry, Point(Q.cos_phi(azi), Q.sin_phi(azi)));
-		    auto track = std::make_shared<Track>(entry, exit, w[j]*Q.sin_phi(azi));
+		    auto track = std::make_shared<Track>(entry, exit, w[j]*Q.cos_phi(azi));
 		    tracks.push_back(track);
 		  }
 		}
@@ -179,12 +190,20 @@ void Tracker::generate_tracks_2D_cartesian()
 		  {
         Point entry(x[i], y[i]);
         Point exit = find_exit(entry, Point(Q.cos_phi(azi), Q.sin_phi(azi)));
-        auto track = std::make_shared<Track>(entry, exit, w[i]*Q.cos_phi(azi));
+        auto track = std::make_shared<Track>(entry, exit, w[i]*Q.sin_phi(azi));
         tracks.push_back(track);
 		  }
 		}
-		// Q.angle(azi, 0) gives us the cardinal angle index
-		d_tracks[{0, Q.angle(azi, 0)}] = tracks;
+		for (int p = 0; p < Q.number_polar_octant(); ++p)
+		{
+		  std::vector<Track::SP_track> polar_tracks;
+		  for (auto track: tracks)
+		  {
+		    polar_tracks.push_back(std::make_shared<Track>(
+		        track->enter(), track->exit(), track->spatial_weight()));
+		  }
+		  d_tracks[{0, Q.angle(azi, p)}] = polar_tracks;
+		}
 	}
 
 	// create mirrors such that, e.g., entry.x() becomes d_X - entry.x()
@@ -365,121 +384,6 @@ void Tracker::generate_tracks_3D_cartesian()
 //    }
 //  }
 
-}
-
-//----------------------------------------------------------------------------//
-// CSG SEGMENTATION SUPPORT
-//----------------------------------------------------------------------------//
-
-//----------------------------------------------------------------------------//
-// contain a segment with its midpoint along the track
-struct MidpointSegment
-{
-  MidpointSegment(const Point &p, const size_t reg, const double length)
-    : midpoint(p), segment(reg, length) {/* ... */}
-  Point   midpoint;
-  Segment segment;
-};
-
-//----------------------------------------------------------------------------//
-// compares two segments based on their midpoints w/r to the track origin
-struct MidpointSegmentCompare
-{
-  MidpointSegmentCompare(const Point &o) : d_origin(o) {/* ... */}
-  bool operator() (const MidpointSegment &r0, const MidpointSegment &r1)
-  {
-    return distance(r0.midpoint, d_origin) < distance(r1.midpoint, d_origin);
-  }
-  const Point &d_origin;
-};
-
-//----------------------------------------------------------------------------//
-void Tracker::segmentize(std::shared_ptr<Track> track)
-{
-  if (track->reversed())
-    return;
-  using detran_utilities::soft_equiv;
-  typedef CSG_Node::vec_point vec_point;
-
-  // starting point, end point, track length, and direction
-  Point P0 = track->enter();
-  Point P1 = track->exit();
-  TRKRMSG("enter=" << P0 << " exit=" << P1)
-  double L = distance(P0, P1);
-  Point  D = (P1 - P0) * (1.0 / L);
-
-  // define the ray to start just slightly behind the entrance so the first
-  // intersection is automatically included in the intersections, and correct
-  // the maximum length to go just beyond the exit to ensure it's included.
-  double eps = 1.0e-9;
-  Ray ray(P0 - eps*D, D);
-  double ray_length = L + 2.0*eps;
-
-  // vector of segments with their midpoints
-  std::vector<MidpointSegment> segments;
-
-  // loop through all the regions
-  bool found = false;
-  for (size_t r = 0; r < d_geometry->number_regions(); ++r)
-  {
-    auto region = d_geometry->region(r);
-
-    if (!region->intersects_bounding_box(ray, ray_length))
-    {
-      TRKRMSG("I'm a ducking piece of ship.  Puck this box:"
-            << region->bound_min() << region->bound_max())
-      continue;
-    }
-    TRKRMSG("In BBox so need points"
-          << " P0="   << P0
-          << " D=" << D
-          << " ray = " << ray.origin << " " << ray.direction
-          << " min=" << region->bound_min()
-          << " max=" << region->bound_max())
-    TRKRMSG(" ")
-    // get all intersections with the node constituents
-    vec_point points = region->top_node()->intersections(ray, ray_length);
-
-    Assert(points.size() > 0);
-    found = true;
-    // loop through all points (skipping the pathological case of one point)
-    for (size_t i = 0; i < points.size() - 1; ++i)
-    {
-      TRKRMSG(points[i])
-      if (soft_equiv(std::abs(distance(points[i], points[i+1])), 0.0)) continue;
-
-      // make sure we have proper order
-      Assert(distance(points[i], P0) < distance(points[i+1], P0));
-
-      // compute the midpoint
-      Point midpoint = 0.5 * (points[i] + points[i+1]);
-
-      // compute and add the segment if the region contains the midpoint
-      if (region->contains(midpoint))
-      {
-        double segment_length = distance(points[i], points[i+1]);
-        segments.push_back(MidpointSegment(midpoint, r, segment_length));
-      }
-    } // end points
-  } // end regions
-  Assert(found);
-  // sort the segments in the order they appear in the track
-  std::sort(segments.begin(), segments.end(), MidpointSegmentCompare(P0));
-
-#ifdef DETRAN_ENABLE_DEBUG
-  using detran_utilities::soft_equiv;
-  double track_length = 0;
-  double ref_track_length = distance(track->enter(), track->exit());
-  for (size_t i = 0; i < segments.size(); ++i)
-    track_length += segments[i].segment.length();
-  Ensurev(soft_equiv(track_length, ref_track_length, 1e-12),
-          "Actual length:   " + AsString(ref_track_length) +
-          "Computed length: " + AsString(track_length));
-#endif
-
-  // add them to the track
-  for (size_t i = 0; i < segments.size(); ++i)
-    track->add_segment(segments[i].segment);
 }
 
 } // end namespace detran_geometry

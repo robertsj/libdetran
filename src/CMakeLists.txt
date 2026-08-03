@@ -115,7 +115,6 @@ endif()
 if(DETRAN_ENABLE_HDF5)
   find_package(HDF5)
   if(HDF5_FOUND)
-    include_directories(${HDF5_INCLUDE_DIR})
     message("HDF5_INCLUDE_DIR = ${HDF5_INCLUDE_DIR}")
   else()
     set(DETRAN_ENABLE_HDF5 OFF)
@@ -344,5 +343,4 @@ message("    ${CMAKE_INSTALL_PREFIX}/bin    to PATH")
 message("    ${CMAKE_INSTALL_PREFIX}/lib    to LD_LIBRARY_PATH")
 message("    ${CMAKE_INSTALL_PREFIX}/python to PYTHONPATH")
 message("---------------------------------------------------------------------")
-
 

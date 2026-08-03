@@ -14,16 +14,10 @@ target_link_libraries(test_StupidParser
                       angle
                       geometry
                       utilities
-                      ioutils)    
-install(FILES       ${CMAKE_CURRENT_SOURCE_DIR}/test.h5
-        DESTINATION ${CMAKE_BINARY_DIR}/drivers/test)
-install(FILES       ${CMAKE_CURRENT_SOURCE_DIR}/test.inp
-        DESTINATION ${CMAKE_BINARY_DIR}/drivers/test)    
-#INSTALL(FILES       ${CMAKE_SOURCE_DIR}/drivers/test/test.inp
-#        DESTINATION ${CMAKE_BINARY_DIR}/drivers/test/)
-        
-#INSTALL(FILES       ${CMAKE_SOURCE_DIR}/drivers/test/test.h5
-#        DESTINATION ${CMAKE_BINARY_DIR}/drivers/test/)
+                      ioutils)
+
+configure_file(test.h5  test.h5  COPYONLY)
+configure_file(test.inp test.inp COPYONLY)
 
 #------------------------------------------------------------------------------#
 # Define tests
@@ -31,6 +25,10 @@ install(FILES       ${CMAKE_CURRENT_SOURCE_DIR}/test.inp
 
 # StupidParser
 ADD_TEST(test_StupidParser       test_StupidParser 0)
+set_tests_properties(test_StupidParser
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 if (DETRAN_ENABLE_HDF5)
 ADD_TEST(test_StupidParser_hdf5  test_StupidParser 1)
+set_tests_properties(test_StupidParser_hdf5
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif (DETRAN_ENABLE_HDF5)

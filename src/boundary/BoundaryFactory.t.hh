@@ -144,7 +144,10 @@ BoundaryFactory<D, BoundaryMOC>::build(SP_input       input,
                                        SP_mesh        mesh,
                                        SP_quadrature  quad)
 {
-  SP_boundary b(new BoundaryMOC<D>(input, mesh, quad));
+  auto product_quad =
+    std::dynamic_pointer_cast<detran_angle::ProductQuadrature>(quad);
+  Insist(product_quad, "BoundaryMOC requires a ProductQuadrature.");
+  SP_boundary b(new BoundaryMOC<D>(input, mesh, product_quad));
   return b;
 }
 

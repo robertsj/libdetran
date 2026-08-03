@@ -10,9 +10,8 @@
 #define detran_geometry_TRACKER_HH_
 
 #include "Track.hh"
+#include "TrackCollection.hh"
 #include "TrackDB.hh"
-#include "Mesh.hh"
-#include "Geometry.hh"
 #include "angle/ProductQuadrature.hh"
 #include "utilities/DBC.hh"
 #include "utilities/InputDB.hh"
@@ -23,16 +22,27 @@
 namespace detran_geometry
 {
 
+class Geometry;
+class Mesh;
+
 /**
  *  @class Tracker
+ *  @ingroup detran_geometry_csg_tracking
  *  @brief Track a Cartesian mesh or a CSG-based geometry in two
  *         or three dimensions.
  *
- *  The Tracker is responsible for generating tracks across the given
- *  geometry.
+ *  Tracker is the legacy InputDB/ProductQuadrature entry point.  It now
+ *  produces a TrackCollection internally and adapts it to TrackDB for older
+ *  MOC-style consumers.  New code that does not need ProductQuadrature should
+ *  prefer Tracker2D/3D, DirectionSet2D/3D, and TrackingOptions from
+ *  Tracking.hh.
  *
- *  Relevant database enteries:
+ *  @warning The active legacy InputDB/ProductQuadrature generator is 2-D only.
+ *  Use Tracker3D from Tracking.hh for explicit 3-D CSG tracking.
+ *
+ *  Relevant database entries:
  *    - tracker_maximum_spacing   [double]
+ *    - tracker_minimum_number    [int]
  *    - tracker_spatial_quad_type [string]
  *    - tracker_normalize_lengths [int]
  *    - tracker_symmetric_tracks  [int]
@@ -66,10 +76,13 @@ public:
   // PUBLIC FUNCTIONS
   //--------------------------------------------------------------------------//
 
-  /// Track a Cartesian mesh
+  /// Track a CSG tree and return the neutral track product.
+  std::shared_ptr<TrackCollection> track(std::shared_ptr<Geometry> geo);
+
+  /// Track a Cartesian mesh and return the legacy TrackDB adapter.
   std::shared_ptr<TrackDB> trackit(std::shared_ptr<Mesh> mesh);
 
-  /// Track a CSG tree with a Cartesian bounding box
+  /// Track a CSG tree and return the legacy TrackDB adapter.
   std::shared_ptr<TrackDB> trackit(std::shared_ptr<Geometry> geo);
 
 private:
@@ -98,6 +111,7 @@ private:
   //@}
 
   /// map of octant,angle indices to vector of tracks.
+  std::shared_ptr<TrackCollection> d_trackcollection;
   std::shared_ptr<TrackDB> d_trackdb;
   map_track d_tracks;
 
@@ -113,9 +127,6 @@ private:
 
   /// generate track points for a 3D cartesian geometry
   void generate_tracks_3D_cartesian();
-
-  /// cast a track across the domain and segmentize it
-  void segmentize(Track::SP_track track);
 
 };
 

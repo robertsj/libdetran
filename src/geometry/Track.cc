@@ -71,6 +71,13 @@ void Track::add_segment(const Segment &s)
 }
 
 //----------------------------------------------------------------------------//
+void Track::clear_segments()
+{
+  Require(d_reversed == false);
+  d_segments.clear();
+}
+
+//----------------------------------------------------------------------------//
 int Track::number_segments() const
 {
   return d_segments.size();

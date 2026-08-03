@@ -20,6 +20,8 @@ Equation_SC_MOC::Equation_SC_MOC(SP_mesh       mesh,
   : Equation_MOC(mesh, material, quadrature, update_psi)
   , d_weights(quadrature->number_polar_octant(), 0.0)
   , d_inv_sin(quadrature->number_polar_octant(), 0.0)
+  , d_last_segment_angular_flux(0.0)
+  , d_last_segment_optical_length(0.0)
 {
   for (size_t p = 0; p < d_quadrature->number_polar_octant(); ++p)
   {
@@ -37,7 +39,7 @@ void Equation_SC_MOC::setup_group(const size_t g)
 //---------------------------------------------------------------------------//
 void Equation_SC_MOC::setup_octant(const size_t octant)
 {
-  Require(octant < 4);
+  Require(octant < d_quadrature->number_octants());
   d_octant = octant;
 }
 

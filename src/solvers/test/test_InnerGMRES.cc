@@ -46,7 +46,7 @@ int test_InnerGMRES_1D_actual();
 int test_InnerGMRES_1D(int argc, char *argv[])
 {
   // Initialize PETSc
-  PetscInitialize(&argc, &argv, PETSC_NULL, PETSC_NULL);
+  PetscInitialize(&argc, &argv, nullptr, nullptr);
 
   // Call actual test.
   int result = test_InnerGMRES_1D_actual();

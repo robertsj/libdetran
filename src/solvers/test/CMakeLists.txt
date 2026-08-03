@@ -20,6 +20,14 @@ ADD_TEST(test_MGSolverGMRES_7g_forward_multiply test_MGSolverGMRES 2)
 ADD_TEST(test_MGSolverGMRES_7g_adjoint          test_MGSolverGMRES 3)
 ADD_TEST(test_MGSolverGMRES_7g_adjoint_multiply test_MGSolverGMRES 4)
 
+# Test MOC fixed-source compatibility with Krylov solvers
+ADD_EXECUTABLE(test_MOCFixedSource              test_MOCFixedSource.cc)
+TARGET_LINK_LIBRARIES(test_MOCFixedSource       solvers)
+ADD_TEST(test_MOCFixedSource_wg_gmres_matches_si
+         test_MOCFixedSource 0)
+ADD_TEST(test_MOCFixedSource_outer_gmres_matches_si
+         test_MOCFixedSource 1)
+
 # Test of Multigroup Diffusion
 ADD_EXECUTABLE(test_MGDiffusionSolver               test_MGDiffusionSolver.cc)
 TARGET_LINK_LIBRARIES(test_MGDiffusionSolver        solvers)

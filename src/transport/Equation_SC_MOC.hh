@@ -102,6 +102,18 @@ public:
   /// Setup the equations for a polar angle.
   void setup_polar(const size_t p);
 
+  /// Return the unweighted average angular flux from the last segment solve.
+  double last_segment_angular_flux() const
+  {
+    return d_last_segment_angular_flux;
+  }
+
+  /// Return the optical length used by the last segment solve.
+  double last_segment_optical_length() const
+  {
+    return d_last_segment_optical_length;
+  }
+
 private:
 
   //-------------------------------------------------------------------------//
@@ -113,6 +125,12 @@ private:
 
   /// Inverse polar sines
   detran_utilities::vec_dbl d_inv_sin;
+
+  /// Last unweighted segment-average angular flux.
+  double d_last_segment_angular_flux;
+
+  /// Last segment optical length.
+  double d_last_segment_optical_length;
 
 };
 

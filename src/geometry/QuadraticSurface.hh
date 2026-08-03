@@ -10,7 +10,7 @@
 #define detran_geometry_QUADRATICSURFACE_HH_
 
 #include "Surface.hh"
-#include "callow/matrix/MatrixDense.hh"
+#include <array>
 
 namespace detran_geometry
 {
@@ -99,6 +99,18 @@ public:
   virtual vec_point intersections(const Ray &ray,
                                   c_double   t_max = -1);
 
+  /// Coefficients `(A, B, C, D, E, F, G, H, I, J)` for the implicit surface.
+  std::array<double, 10> coefficients() const;
+
+  /**
+   *  @brief Homogeneous matrix `Q` such that `[x,y,z,1]^T Q [x,y,z,1] = f`.
+   *
+   *  The ray-intersection implementation stores `2Q` internally for the
+   *  quadratic solve.  This accessor returns the conventional symmetric matrix
+   *  for analytic feature projection and slicing.
+   */
+  std::array<double, 16> homogeneous_matrix() const;
+
 
 protected:
 
@@ -117,8 +129,8 @@ protected:
   double d_I;
   double d_J;
 
-  /// Coefficients in matrix form
-  callow::MatrixDense d_M;
+  /// Coefficients in matrix form, row-major.
+  std::array<double, 16> d_M;
 
 };
 

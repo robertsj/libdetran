@@ -18,8 +18,12 @@ SET(SRC
     Core.cc
     Segment.cc
     Track.cc
+    TrackCollection.cc
     TrackDB.cc
+    TrackSegmenter.cc
+    Tracking.cc
     Tracker.cc
+    QuadraticFeature.cc
     QuadraticSurface.cc
     Point.cc
     CSG.cc
@@ -34,7 +38,6 @@ SET(SRC
 
 set(LINKED_LIBS
     angle
-    callow
     utilities
 )
 
@@ -43,4 +46,3 @@ set(LINKED_LIBS
 #-----------------------------------------------------------------------------#
 
 setup_detran_library(${LIB_NAME} "${SRC}" "${LINKED_LIBS}")
-        

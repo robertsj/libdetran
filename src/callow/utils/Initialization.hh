@@ -32,11 +32,10 @@
 /// Initialize external packages, if enabled
 inline void callow_initialize(int argc, char *argv[])
 {
-#ifdef CALLOW_ENABLE_PETSC
-  PetscInitialize(&argc, &argv, PETSC_NULL, PETSC_NULL);
-#endif
 #ifdef CALLOW_ENABLE_SLEPC
-  SlepcInitialize(&argc, &argv, PETSC_NULL, PETSC_NULL);
+  SlepcInitialize(&argc, &argv, nullptr, nullptr);
+#elif defined(CALLOW_ENABLE_PETSC)
+  PetscInitialize(&argc, &argv, nullptr, nullptr);
 #endif
   START_PROFILER();
 }
@@ -47,8 +46,7 @@ inline void callow_finalize()
   STOP_PROFILER();
 #ifdef CALLOW_ENABLE_SLEPC
   SlepcFinalize();
-#endif
-#ifdef CALLOW_ENABLE_PETSC
+#elif defined(CALLOW_ENABLE_PETSC)
   PetscFinalize();
 #endif
 

@@ -12,6 +12,18 @@ ADD_EXECUTABLE(test_Sweeper2D                   test_Sweeper2D.cc)
 TARGET_LINK_LIBRARIES(test_Sweeper2D            transport)
 ADD_TEST(test_Sweeper2D_basic                   test_Sweeper2D       0)
 
+ADD_EXECUTABLE(test_Sweeper2DMOC                test_Sweeper2DMOC.cc)
+TARGET_LINK_LIBRARIES(test_Sweeper2DMOC         transport)
+ADD_TEST(test_Sweeper2DMOC_basic                test_Sweeper2DMOC    0)
+ADD_TEST(test_Sweeper2DMOC_segment_flux_edit    test_Sweeper2DMOC    1)
+ADD_TEST(test_Sweeper2DMOC_boundary_matrix      test_Sweeper2DMOC    2)
+
+ADD_EXECUTABLE(test_Sweeper3DMOC                test_Sweeper3DMOC.cc)
+TARGET_LINK_LIBRARIES(test_Sweeper3DMOC         transport)
+ADD_TEST(test_Sweeper3DMOC_basic                test_Sweeper3DMOC    0)
+ADD_TEST(test_Sweeper3DMOC_segment_flux_edit    test_Sweeper3DMOC    1)
+ADD_TEST(test_Sweeper3DMOC_boundary_matrix      test_Sweeper3DMOC    2)
+
 ADD_EXECUTABLE(test_Sweeper3D                   test_Sweeper3D.cc)
 TARGET_LINK_LIBRARIES(test_Sweeper3D            transport)
 ADD_TEST(test_Sweeper3D_basic                   test_Sweeper3D       0)
@@ -49,6 +61,3 @@ ADD_EXECUTABLE(test_ScatterSource                   test_ScatterSource.cc)
 TARGET_LINK_LIBRARIES(test_ScatterSource            transport)
 ADD_TEST(test_ScatterSource_forward     test_ScatterSource   0)
 ADD_TEST(test_ScatterSource_adjoint     test_ScatterSource   1)
-
-
-

@@ -23,7 +23,13 @@ enum NODE_OPERATORS
 
 /**
  *  @class CSG_Node
+ *  @ingroup detran_geometry_csg_tracking
  *  @brief Base class for nodes in a CSG tree
+ *
+ *  CSG_Node is the analytic query interface beneath Geometry.  A node can
+ *  answer point containment and ray intersection queries without depending on
+ *  transport state, meshes, quadrature, or solver objects.  TrackSegmenter uses
+ *  these methods to convert generated tracks into region-length segments.
  */
 class CSG_Node
 {
@@ -49,7 +55,7 @@ public:
   virtual ~CSG_Node() {/* ... */}
   /// Does the node contain the point?
   virtual bool contains(c_Point &r) const = 0;
-  /// Where does the node intersect the ray?
+  /// Return ordered ray intersection points up to t_max.
   virtual vec_point intersections(c_Ray &r, c_dbl t_max) = 0;
 
 };
@@ -67,6 +73,7 @@ struct IntersectionPointCompare
 
 /**
  *  @class CSG_Primitive
+ *  @ingroup detran_geometry_csg_tracking
  *  @brief A leaf (i.e.) terminal node consisting of a surface
  */
 class CSG_Primitive: public CSG_Node
@@ -100,6 +107,7 @@ private:
 
 /**
  *  @class CSG_Operator
+ *  @ingroup detran_geometry_csg_tracking
  *  @brief An intermediate node representing an operation between two nodes
  */
 class CSG_Operator: public CSG_Node
@@ -112,7 +120,11 @@ protected:
   SP_node d_R;
 };
 
-/// Union of two nodes
+/**
+ *  @class CSG_Union
+ *  @ingroup detran_geometry_csg_tracking
+ *  @brief Union of two CSG nodes.
+ */
 class CSG_Union: public CSG_Operator
 {
 public:
@@ -120,7 +132,11 @@ public:
   bool contains(c_Point &r) const;
 };
 
-/// Intersection of two nodes
+/**
+ *  @class CSG_Intersection
+ *  @ingroup detran_geometry_csg_tracking
+ *  @brief Intersection of two CSG nodes.
+ */
 class CSG_Intersection: public CSG_Operator
 {
 public:
@@ -128,7 +144,11 @@ public:
   bool contains(c_Point &r) const;
 };
 
-/// Difference of two nodes (specifically, L - R)
+/**
+ *  @class CSG_Difference
+ *  @ingroup detran_geometry_csg_tracking
+ *  @brief Difference of two CSG nodes, specifically L - R.
+ */
 class CSG_Difference: public CSG_Operator
 {
 public:
@@ -138,6 +158,7 @@ public:
 
 /**
  *  @class CSG_Translation
+ *  @ingroup detran_geometry_csg_tracking
  *  @brief An intermediate node representing translation of a node by a point
  */
 class CSG_Translation: public CSG_Node

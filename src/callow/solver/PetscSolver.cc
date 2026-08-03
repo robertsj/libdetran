@@ -35,7 +35,7 @@ PetscSolver::PetscSolver(const double  atol,
   Insist(!ierr, "Error setting KSP from options.");
 
   /// set the monitor so we can extract residuals on-the-fly
-  ierr = KSPMonitorSet(d_petsc_solver, petsc_ksp_monitor, this, PETSC_NULL);
+  ierr = KSPMonitorSet(d_petsc_solver, petsc_ksp_monitor, this, nullptr);
   Insist(!ierr, "Error setting KSP monitor.");
 
   ierr = KSPSetInitialGuessNonzero(d_petsc_solver, PETSC_TRUE);
@@ -64,6 +64,7 @@ void PetscSolver::set_operators(SP_matrix A, SP_db db)
   std::string pc_type = "";
   std::string petsc_pc_type = "ilu";
   int pc_side = RIGHT;
+  int restart = 30;
 
   // Extract the PETSc preconditioner.
   PC pc;
@@ -96,8 +97,12 @@ void PetscSolver::set_operators(SP_matrix A, SP_db db)
       if (d_db->check("petsc_pc_type"))
         petsc_pc_type = d_db->get<std::string>("petsc_pc_type");
 
+      if (petsc_pc_type == "none")
+      {
+        PCSetType(pc, PCNONE);
+      }
       // ILU(k)
-      if (petsc_pc_type == "ilu")
+      else if (petsc_pc_type == "ilu")
       {
         PCSetType(pc, PCILU);
         // Set levels
@@ -106,7 +111,7 @@ void PetscSolver::set_operators(SP_matrix A, SP_db db)
           levels = d_db->get<int>("petsc_pc_factor_levels");
         PCFactorSetLevels(pc, levels);
         // Fill zeros on the diagonal, even if they wouldn't be
-        PCFactorSetAllowDiagonalFill(pc);
+        PCFactorSetAllowDiagonalFill(pc, PETSC_TRUE);
       }
       // LU
       else if (petsc_pc_type == "lu")
@@ -126,6 +131,8 @@ void PetscSolver::set_operators(SP_matrix A, SP_db db)
       }
     }
     if (d_db->check("pc_side")) pc_side = d_db->get<int>("pc_side");
+    if (d_db->check("linear_solver_gmres_restart"))
+      restart = d_db->get<int>("linear_solver_gmres_restart");
   }
   // If not database, we do not set the preconditioner, letting
   // PETSc do its default.
@@ -141,10 +148,9 @@ void PetscSolver::set_operators(SP_matrix A, SP_db db)
   // operations, which are independent of this choice.
   ierr = KSPSetOperators(d_petsc_solver,
                          d_A->petsc_matrix(),
-                         d_A->petsc_matrix(),
-                         SAME_NONZERO_PATTERN);
+                         d_A->petsc_matrix());
 
-  KSPGMRESSetRestart(d_petsc_solver, 30);
+  KSPGMRESSetRestart(d_petsc_solver, restart);
   // Set the preconditioner side.
   if (pc_side == Base::LEFT) ierr = KSPSetPCSide(d_petsc_solver, PC_LEFT);
   else

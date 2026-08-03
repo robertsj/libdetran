@@ -8,6 +8,8 @@ TARGET_LINK_LIBRARIES(test_IO_HDF5      ioutils)
 ADD_TEST(test_IO_HDF5_input             test_IO_HDF5   0)
 ADD_TEST(test_IO_HDF5_material          test_IO_HDF5   1)
 ADD_TEST(test_IO_HDF5_mesh              test_IO_HDF5   2)
+ADD_TEST(test_IO_HDF5_nested            test_IO_HDF5   3)
+ADD_TEST(test_IO_HDF5_tracks            test_IO_HDF5   4)
 endif ()
 
 if(DETRAN_ENABLE_SILO)

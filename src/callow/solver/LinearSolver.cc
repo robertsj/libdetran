@@ -61,7 +61,7 @@ void LinearSolver::set_operators(SP_matrix A, SP_db db)
     }
     else if (pc_type == "ilut")
     {
-      double ilu_thresh = 100000000.0;
+      double ilu_thresh = 0.0;
       int ilu_levels = 0;
       if(d_db->check("ilu_levels"))
         ilu_levels = d_db->get<int>("ilu_levels");
@@ -76,6 +76,9 @@ void LinearSolver::set_operators(SP_matrix A, SP_db db)
     if(d_db->check("pc_side"))
       pc_side = d_db->get<int>("pc_side");
   }
+
+  if (d_P)
+    d_pc_side = pc_side;
 
 }
 

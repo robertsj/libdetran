@@ -14,7 +14,6 @@
 #include "TestDriver.hh"
 #include "geometry/QuadraticSurface.hh"
 #include "geometry/QuadraticSurfaceFactory.hh"
-#include "callow/utils/Initialization.hh"
 #include "utilities/Constants.hh"
 #include <cmath>
 
@@ -26,9 +25,7 @@ using std::endl;
 
 int main(int argc, char *argv[])
 {
-  callow_initialize(argc, argv);
   RUN(argc, argv);
-  callow_finalize();
 }
 
 //----------------------------------------------------------------------------//

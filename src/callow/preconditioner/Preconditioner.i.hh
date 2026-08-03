@@ -42,13 +42,31 @@ inline PetscErrorCode pc_apply_wrapper(PC pc, Vec b, Vec x)
   // get the context and cast
   PetscErrorCode ierr;
   void *context;
-  ierr = PCShellGetContext(pc, &context); CHKERRQ(ierr);
+  ierr = PCShellGetContext(pc, &context);
+  if (ierr) return ierr;
   Preconditioner *foo = (Preconditioner *) context;
-  // wrap the petsc vectors
-  Vector B(b);
-  Vector X(x);
-  // call the actual apply operator.
-  foo->apply(B, X);
+
+  // PETSc locks the input vector read-only while invoking shell callbacks.
+  PetscInt n_b;
+  PetscInt n_x;
+  const PetscScalar *b_values;
+  PetscScalar *x_values;
+  ierr = VecGetSize(b, &n_b);
+  if (ierr) return ierr;
+  ierr = VecGetSize(x, &n_x);
+  if (ierr) return ierr;
+  ierr = VecGetArrayRead(b, &b_values);
+  if (ierr) return ierr;
+  ierr = VecGetArray(x, &x_values);
+  if (ierr) return ierr;
+  {
+    Vector B(static_cast<int>(n_b), const_cast<double*>(b_values));
+    Vector X(static_cast<int>(n_x), x_values);
+    foo->apply(B, X);
+  }
+  ierr = VecRestoreArray(x, &x_values);
+  if (ierr) return ierr;
+  ierr = VecRestoreArrayRead(b, &b_values);
   return ierr;
 }
 
@@ -89,13 +107,30 @@ inline PetscErrorCode st_apply_wrapper(ST st, Vec b, Vec x)
   // get the context and cast
   PetscErrorCode ierr;
   void *context;
-  ierr = STShellGetContext(st, &context); CHKERRQ(ierr);
+  ierr = STShellGetContext(st, &context);
+  if (ierr) return ierr;
   Preconditioner *foo = (Preconditioner *) context;
-  // wrap the petsc vectors
-  Vector B(b);
-  Vector X(x);
-  // call the actual apply operator.
-  foo->apply(B, X);
+
+  PetscInt n_b;
+  PetscInt n_x;
+  const PetscScalar *b_values;
+  PetscScalar *x_values;
+  ierr = VecGetSize(b, &n_b);
+  if (ierr) return ierr;
+  ierr = VecGetSize(x, &n_x);
+  if (ierr) return ierr;
+  ierr = VecGetArrayRead(b, &b_values);
+  if (ierr) return ierr;
+  ierr = VecGetArray(x, &x_values);
+  if (ierr) return ierr;
+  {
+    Vector B(static_cast<int>(n_b), const_cast<double*>(b_values));
+    Vector X(static_cast<int>(n_x), x_values);
+    foo->apply(B, X);
+  }
+  ierr = VecRestoreArray(x, &x_values);
+  if (ierr) return ierr;
+  ierr = VecRestoreArrayRead(b, &b_values);
   return ierr;
 }
 

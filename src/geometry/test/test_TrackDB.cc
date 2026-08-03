@@ -13,6 +13,7 @@
 
 #include "TestDriver.hh"
 #include "TrackDB.hh"
+#include "angle/ProductQuadrature.hh"
 #include "angle/QuadratureFactory.hh"
 
 using namespace detran_angle;

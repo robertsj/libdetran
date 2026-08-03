@@ -12,7 +12,10 @@
 #include "boundary/BoundaryMOC.hh"
 #include "boundary/BoundarySN.hh"
 #include "boundary/BoundaryFactory.t.hh"
+#include "geometry/Geometry.hh"
 #include "geometry/Tracker.hh"
+#include "geometry/Tracking.hh"
+#include "angle/ProductQuadrature.hh"
 // Multigroup solvers
 #include "MGSolverGS.hh"
 #include "MGDiffusionSolver.hh"
@@ -23,6 +26,78 @@
 
 namespace detran
 {
+
+namespace
+{
+
+//----------------------------------------------------------------------------//
+std::vector<double> mesh_volumes(detran_geometry::Mesh::SP_mesh mesh)
+{
+  Require(mesh);
+  std::vector<double> volume(mesh->number_cells(), 0.0);
+  for (int cell = 0; cell < mesh->number_cells(); ++cell)
+    volume[cell] = mesh->volume(cell);
+  return volume;
+}
+
+//----------------------------------------------------------------------------//
+detran_geometry::TrackingOptions
+tracking_options(detran_utilities::InputDB::SP_input input)
+{
+  Require(input);
+  detran_geometry::TrackingOptions options;
+  if (input->check("tracker_maximum_spacing"))
+    options.spacing = input->get<double>("tracker_maximum_spacing");
+  if (input->check("tracker_minimum_number"))
+    options.minimum_tracks = input->get<int>("tracker_minimum_number");
+  if (input->check("tracker_symmetric_tracks"))
+    options.symmetric_tracks = 0 != input->get<int>("tracker_symmetric_tracks");
+  return options;
+}
+
+//----------------------------------------------------------------------------//
+template <class D>
+detran_geometry::TrackCollection::SP_trackcollection
+build_moc_tracks(detran_utilities::InputDB::SP_input input,
+                 detran_geometry::Mesh::SP_mesh mesh,
+                 detran_angle::ProductQuadrature::SP_quadrature quadrature)
+{
+  THROW("MOC transport manager setup requires 2-D or 3-D tracking.");
+  return detran_geometry::TrackCollection::SP_trackcollection();
+}
+
+//----------------------------------------------------------------------------//
+template <>
+detran_geometry::TrackCollection::SP_trackcollection
+build_moc_tracks<_2D>(detran_utilities::InputDB::SP_input input,
+                      detran_geometry::Mesh::SP_mesh mesh,
+                      detran_angle::ProductQuadrature::SP_quadrature quadrature)
+{
+  detran_geometry::Tracker tracker(input, quadrature);
+  detran_geometry::TrackCollection::SP_trackcollection tracks =
+      tracker.trackit(mesh);
+  tracks->normalize(mesh_volumes(mesh));
+  return tracks;
+}
+
+//----------------------------------------------------------------------------//
+template <>
+detran_geometry::TrackCollection::SP_trackcollection
+build_moc_tracks<_3D>(detran_utilities::InputDB::SP_input input,
+                      detran_geometry::Mesh::SP_mesh mesh,
+                      detran_angle::ProductQuadrature::SP_quadrature quadrature)
+{
+  auto geometry = std::make_shared<detran_geometry::Geometry3D>(mesh);
+  detran_geometry::DirectionSet3D directions =
+      detran_geometry::DirectionSet3D::from_product_quadrature(quadrature);
+  detran_geometry::Tracker3D tracker;
+  detran_geometry::TrackCollection::SP_trackcollection tracks =
+      tracker.track(geometry, directions, tracking_options(input));
+  tracks->normalize(mesh_volumes(mesh));
+  return tracks;
+}
+
+} // namespace
 
 //----------------------------------------------------------------------------//
 template <class D>
@@ -103,16 +178,6 @@ void FixedSourceManager<D>::setup()
     d_quadrature =
       detran_angle::QuadratureFactory::build(d_input, D::dimension);
     Assert(d_quadrature);
-    // if (d_discretization == MOC)
-    // {
-    //   // Track the mesh
-    //   detran_geometry::Tracker tracker(d_mesh, d_quadrature);
-    //   // Normalize segments to conserve volume.
-    //   tracker.normalize();
-    //   // Replace the mesh with the tracked one.  This suggests refactoring
-    //   // to have a (possibly null) trackdb in Mesh.
-    //   //d_mesh = tracker.meshmoc();
-    // }
   }
 
   //--------------------------------------------------------------------------//
@@ -120,12 +185,19 @@ void FixedSourceManager<D>::setup()
   //--------------------------------------------------------------------------//
 
   // Setup the boundary conditions
-  // if (d_discretization == MOC)
-  // {
-  //   d_boundary = BoundaryFactory<D, BoundaryMOC>::
-  //     build(d_input, d_mesh, d_quadrature);
-  // }
-  if (d_discretization == SN)
+  if (d_discretization == MOC)
+  {
+    auto product_quadrature =
+        std::dynamic_pointer_cast<detran_angle::ProductQuadrature>(
+            d_quadrature);
+    Insist(product_quadrature,
+           "MOC transport manager requires a ProductQuadrature.");
+
+    auto tracks = build_moc_tracks<D>(d_input, d_mesh, product_quadrature);
+    d_boundary = std::make_shared<BoundaryMOC<D> >(
+        d_input, d_mesh, product_quadrature, tracks);
+  }
+  else if (d_discretization == SN)
   {
     d_boundary = BoundaryFactory<D, BoundarySN>::
       build(d_input, d_mesh, d_quadrature);
@@ -308,5 +380,3 @@ SOLVERS_TEMPLATE_EXPORT(detran_utilities::SP<FixedSourceManager<_2D> >)
 SOLVERS_TEMPLATE_EXPORT(detran_utilities::SP<FixedSourceManager<_3D> >)
 
 } // end namespace detran
-
-

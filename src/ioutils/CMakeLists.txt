@@ -34,3 +34,7 @@ set(LINKED_LIBS
 #------------------------------------------------------------------------------#
 
 setup_detran_library(${LIB_NAME} "${SRC}" "${LINKED_LIBS}")
+
+if(DETRAN_ENABLE_HDF5)
+  target_include_directories(${LIB_NAME} PUBLIC ${HDF5_INCLUDE_DIR})
+endif()

@@ -82,6 +82,12 @@ public:
   /// Update a boundary for a given angle following a sweep.
   virtual void update(const size_t g, const size_t o, const size_t a) = 0;
 
+  /// Clear any static data held by the boundary condition.
+  virtual void clear()
+  {
+    /* ... */
+  }
+
 protected:
 
   //-------------------------------------------------------------------------//

@@ -12,6 +12,8 @@ macro(test)
 endmacro()
 
 test(test_Point)
+test(test_QuadraticFeature)
+test(test_Tracking)
 test(test_Tracker)
 
 ADD_EXECUTABLE(test_Mesh1D                  test_Mesh1D.cc)
@@ -70,5 +72,3 @@ ADD_TEST(test_Region                        test_Region 0)
 ADD_EXECUTABLE(test_Geometry                test_Geometry.cc)
 TARGET_LINK_LIBRARIES(test_Geometry         geometry utilities angle)
 ADD_TEST(test_Geometry                      test_Geometry 0)
-
-

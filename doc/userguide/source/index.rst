@@ -1,23 +1,25 @@
-.. Detran documentation master file, created by
-   sphinx-quickstart on Tue Jan  8 09:21:31 2013.
-   You can adapt this file completely to your liking, but it should at least
-   contain the root `toctree` directive.
+Detran Documentation
+====================
 
-Welcome to Detran's documentation!
-==================================
+Detran is a deterministic neutron transport code with C++ solver libraries and
+Python bindings for user workflows.
 
-Contents:
+This guide focuses on the Python-facing API and examples. The C++ API reference
+is generated separately with Doxygen from ``doc/detran.doxy``.
 
 .. toctree::
    :maxdepth: 2
+   :caption: User Guide
 
    getting_started
+   solver_options
+   csg_tracking
    api_reference
 
-Indices and tables
-==================
+
+Reference
+---------
 
 * :ref:`genindex`
 * :ref:`modindex`
 * :ref:`search`
-

@@ -10,7 +10,7 @@
 #include "transport/Sweeper1D.cc"
 #include "transport/Sweeper2D.cc"
 #include "transport/Sweeper3D.cc"
-//#include "transport/Sweeper2DMOC.cc"
+#include "transport/Equation_SC_MOC.hh"
 #include <iostream>
 
 namespace detran
@@ -119,6 +119,17 @@ inline bool WGSolver<_3D>::set_sweep(std::string equation)
       d_sweepsource);
     return true;
   }
+  else if (equation == "scmoc")
+  {
+    auto product_quadrature =
+        std::dynamic_pointer_cast<detran_angle::ProductQuadrature>(
+            d_quadrature);
+    Require(product_quadrature);
+    d_sweeper = std::make_shared<Sweeper3DMOC<Equation_SC_MOC> >(
+      d_input, d_mesh, d_material, product_quadrature, d_state, d_boundary,
+      d_sweepsource);
+    return true;
+  }
   return false;
 }
 
@@ -149,13 +160,17 @@ inline bool WGSolver<_2D>::set_sweep(std::string equation)
       d_sweepsource);
     return true;
   }
-  // else if (equation == "scmoc")
-  // {
-  //   d_sweeper = std::make_shared<Sweeper2DMOC<Equation_SC_MOC> >(
-  //     d_input, d_mesh, d_material, d_quadrature, d_state, d_boundary,
-  //     d_sweepsource);
-  //   return true;
-  // }
+  else if (equation == "scmoc")
+  {
+    auto product_quadrature =
+        std::dynamic_pointer_cast<detran_angle::ProductQuadrature>(
+            d_quadrature);
+    Require(product_quadrature);
+    d_sweeper = std::make_shared<Sweeper2DMOC<Equation_SC_MOC> >(
+      d_input, d_mesh, d_material, product_quadrature, d_state, d_boundary,
+      d_sweepsource);
+    return true;
+  }
 
   return false;
 }
