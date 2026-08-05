@@ -19,6 +19,13 @@ Current features:
   - Full access via a SWIG-generated Python front end
   - Output to Silo for visualization in Visit or Paraview
 
+Developer Stability Workflow
+----------------------------
+
+The current multi-repository stabilization branch is `dev_08_26` across
+`source`, `pydetran`, and `detran-examples`.  For the focused regression lane,
+cleanup rules, and before-push checklist, see `tools/stable_detran.md`.
+
 
 INSTALLATION
 ------------
@@ -55,4 +62,3 @@ LD_LIBRARY_PATH.  Of course, to make these permanent, add the
 above lines to your .bash_profile (in Linux), .profile (in OS X),
 or some similar file.  These are located in /home/yourname
 or /User/yourname.
-
