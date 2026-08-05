@@ -1,2 +1,10 @@
 *.pyc
 *~
+
+# Local CMake/build artifacts
+build*/
+
+# Generated Sphinx output. Some legacy HTML files are tracked, but new build
+# products should not appear as untracked repo changes.
+doc/userguide/build/html/
+doc/userguide/build/doctrees/

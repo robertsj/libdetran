@@ -20,13 +20,41 @@ ADD_TEST(test_MGSolverGMRES_7g_forward_multiply test_MGSolverGMRES 2)
 ADD_TEST(test_MGSolverGMRES_7g_adjoint          test_MGSolverGMRES 3)
 ADD_TEST(test_MGSolverGMRES_7g_adjoint_multiply test_MGSolverGMRES 4)
 
-# Test MOC fixed-source compatibility with Krylov solvers
+# Regression tests for MOC fixed-source compatibility with Krylov solvers
 ADD_EXECUTABLE(test_MOCFixedSource              test_MOCFixedSource.cc)
 TARGET_LINK_LIBRARIES(test_MOCFixedSource       solvers)
 ADD_TEST(test_MOCFixedSource_wg_gmres_matches_si
          test_MOCFixedSource 0)
 ADD_TEST(test_MOCFixedSource_outer_gmres_matches_si
          test_MOCFixedSource 1)
+SET(MOC_FIXED_SOURCE_REGRESSION_TESTS
+    test_MOCFixedSource_wg_gmres_matches_si
+    test_MOCFixedSource_outer_gmres_matches_si)
+SET_TESTS_PROPERTIES(${MOC_FIXED_SOURCE_REGRESSION_TESTS}
+                     PROPERTIES LABELS "regression;transport;moc;krylov;fixed_source")
+
+# Analytic homogeneous transport verification/error-analysis tests
+ADD_EXECUTABLE(test_TransportVerification test_TransportVerification.cc)
+TARGET_LINK_LIBRARIES(test_TransportVerification solvers)
+ADD_TEST(test_TransportVerification_fixed_reflective
+         test_TransportVerification 0)
+ADD_TEST(test_TransportVerification_fixed_periodic_x
+         test_TransportVerification 1)
+ADD_TEST(test_TransportVerification_fixed_periodic_xy
+         test_TransportVerification 2)
+ADD_TEST(test_TransportVerification_fixed_reflect_vacuum
+         test_TransportVerification 3)
+ADD_TEST(test_TransportVerification_critical_sood_infinite
+         test_TransportVerification 4)
+SET(TRANSPORT_VERIFICATION_FIXED_TESTS
+    test_TransportVerification_fixed_reflective
+    test_TransportVerification_fixed_periodic_x
+    test_TransportVerification_fixed_periodic_xy
+    test_TransportVerification_fixed_reflect_vacuum)
+SET_TESTS_PROPERTIES(${TRANSPORT_VERIFICATION_FIXED_TESTS}
+                     PROPERTIES LABELS "regression;verification;analytic;transport;sn;moc;fixed_source;homogeneous")
+SET_TESTS_PROPERTIES(test_TransportVerification_critical_sood_infinite
+                     PROPERTIES LABELS "regression;verification;analytic;transport;sn;moc;criticality;homogeneous")
 
 # Test of Multigroup Diffusion
 ADD_EXECUTABLE(test_MGDiffusionSolver               test_MGDiffusionSolver.cc)
