@@ -74,6 +74,7 @@ struct ErrorMetrics
 const Method SN_DD = {"SN-DD", "dd"};
 const Method SN_SC = {"SN-SC", "sc"};
 const Method MOC_SC = {"MOC-SC", "scmoc"};
+const Method MOC_DD = {"MOC-DD", "ddmoc"};
 
 const double FIXED_SIGMA_T = 1.0;
 const double FIXED_SIGMA_S = 0.4;
@@ -307,7 +308,7 @@ void print_k_row(const BoundaryCase &bc,
 int check_closed_fixed_case(const BoundaryCase &bc)
 {
   const int n = 4;
-  const std::vector<Method> methods = {SN_DD, SN_SC, MOC_SC};
+  const std::vector<Method> methods = {SN_DD, SN_SC, MOC_DD, MOC_SC};
   std::vector<FixedSolution> solutions;
 
   for (const auto &method: methods)
@@ -322,10 +323,13 @@ int check_closed_fixed_case(const BoundaryCase &bc)
   }
 
   ErrorMetrics dd_sc = compare_fields(solutions[0].phi, solutions[1].phi);
-  ErrorMetrics sc_moc = compare_fields(solutions[1].phi, solutions[2].phi);
+  ErrorMetrics dd_moc = compare_fields(solutions[0].phi, solutions[2].phi);
+  ErrorMetrics sc_moc = compare_fields(solutions[1].phi, solutions[3].phi);
   print_delta_row("fixed_source", bc, "SN-DD_vs_SN-SC", dd_sc);
+  print_delta_row("fixed_source", bc, "SN-DD_vs_MOC-DD", dd_moc);
   print_delta_row("fixed_source", bc, "SN-SC_vs_MOC-SC", sc_moc);
   TEST(dd_sc.max_abs < 5.0e-8);
+  TEST(dd_moc.max_abs < 5.0e-8);
   TEST(sc_moc.max_abs < 5.0e-8);
   return 0;
 }
@@ -335,28 +339,45 @@ int check_consistency_case(const BoundaryCase &bc)
   const int levels[] = {4, 8, 16};
   ErrorMetrics first_delta = {0.0, 0.0};
   ErrorMetrics last_delta = {0.0, 0.0};
+  ErrorMetrics dd_first_delta = {0.0, 0.0};
+  ErrorMetrics dd_last_delta = {0.0, 0.0};
 
   for (int i = 0; i < 3; ++i)
   {
     const int n = levels[i];
-    FixedSolution sn = solve_fixed(SN_SC, bc, n);
-    FixedSolution moc = solve_fixed(MOC_SC, bc, n);
-    ErrorMetrics delta = compare_fields(sn.phi, moc.phi);
+    FixedSolution sn_sc = solve_fixed(SN_SC, bc, n);
+    FixedSolution moc_sc = solve_fixed(MOC_SC, bc, n);
+    FixedSolution sn_dd = solve_fixed(SN_DD, bc, n);
+    FixedSolution moc_dd = solve_fixed(MOC_DD, bc, n);
+    ErrorMetrics delta = compare_fields(sn_sc.phi, moc_sc.phi);
+    ErrorMetrics dd_delta = compare_fields(sn_dd.phi, moc_dd.phi);
     if (i == 0) first_delta = delta;
     if (i == 2) last_delta = delta;
+    if (i == 0) dd_first_delta = dd_delta;
+    if (i == 2) dd_last_delta = dd_delta;
 
     std::cout << std::scientific << std::setprecision(6)
               << "fixed_source," << bc.name
               << ",SN-SC_vs_MOC-SC,n=" << n
               << ",delta_abs=" << delta.max_abs
               << ",delta_rel=" << delta.max_rel
-              << ",sn_sweeps=" << sn.sweeps
-              << ",moc_sweeps=" << moc.sweeps << std::endl;
+              << ",sn_sweeps=" << sn_sc.sweeps
+              << ",moc_sweeps=" << moc_sc.sweeps << std::endl;
+    std::cout << std::scientific << std::setprecision(6)
+              << "fixed_source," << bc.name
+              << ",SN-DD_vs_MOC-DD,n=" << n
+              << ",delta_abs=" << dd_delta.max_abs
+              << ",delta_rel=" << dd_delta.max_rel
+              << ",sn_sweeps=" << sn_dd.sweeps
+              << ",moc_sweeps=" << moc_dd.sweeps << std::endl;
   }
 
   TEST(last_delta.max_abs < first_delta.max_abs);
   TEST(last_delta.max_rel < first_delta.max_rel);
   TEST(last_delta.max_rel < 2.0e-1);
+  TEST(dd_last_delta.max_abs < dd_first_delta.max_abs);
+  TEST(dd_last_delta.max_rel < dd_first_delta.max_rel);
+  TEST(dd_last_delta.max_rel < 1.0e-1);
   return 0;
 }
 
@@ -403,23 +424,33 @@ int test_TransportVerification_critical_sood_infinite(int argc, char *argv[])
 
   State::moments_type sn_phi;
   State::moments_type moc_phi;
+  State::moments_type moc_dd_phi;
   const double sn_k = solve_k(SN_SC, bc, n, sn_phi);
   const double moc_k = solve_k(MOC_SC, bc, n, moc_phi);
+  const double moc_dd_k = solve_k(MOC_DD, bc, n, moc_dd_phi);
 
   ErrorMetrics sn_shape = flatness(sn_phi);
   ErrorMetrics moc_shape = flatness(moc_phi);
+  ErrorMetrics moc_dd_shape = flatness(moc_dd_phi);
   ErrorMetrics sn_moc_shape = compare_fields(sn_phi, moc_phi);
+  ErrorMetrics sn_moc_dd_shape = compare_fields(sn_phi, moc_dd_phi);
   print_k_row(bc, SN_SC, sn_k, sn_shape);
   print_k_row(bc, MOC_SC, moc_k, moc_shape);
+  print_k_row(bc, MOC_DD, moc_dd_k, moc_dd_shape);
   print_delta_row("criticality", bc, "SN-SC_vs_MOC-SC_shape",
                   sn_moc_shape);
+  print_delta_row("criticality", bc, "SN-SC_vs_MOC-DD_shape",
+                  sn_moc_dd_shape);
 
   TEST(std::fabs(SOOD_U235_K_INF - 2.25) < 5.0e-14);
   TEST(std::fabs(sn_k - SOOD_U235_K_INF) < 5.0e-8);
   TEST(std::fabs(moc_k - SOOD_U235_K_INF) < 5.0e-8);
+  TEST(std::fabs(moc_dd_k - SOOD_U235_K_INF) < 5.0e-8);
   TEST(std::fabs(sn_k - moc_k) < 5.0e-8);
+  TEST(std::fabs(sn_k - moc_dd_k) < 5.0e-8);
   TEST(sn_shape.max_rel < 5.0e-8);
   TEST(moc_shape.max_rel < 5.0e-8);
+  TEST(moc_dd_shape.max_rel < 5.0e-8);
   return 0;
 }
 

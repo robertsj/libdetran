@@ -27,12 +27,12 @@ ADD_TEST(test_MOCFixedSource_wg_gmres_matches_si
          test_MOCFixedSource 0)
 ADD_TEST(test_MOCFixedSource_outer_gmres_matches_si
          test_MOCFixedSource 1)
-ADD_TEST(test_MOCFixedSource_ddmoc_wg_gmres_matches_si
+ADD_TEST(test_MOCFixedSource_3d_wg_gmres_matches_si
          test_MOCFixedSource 2)
 SET(MOC_FIXED_SOURCE_REGRESSION_TESTS
     test_MOCFixedSource_wg_gmres_matches_si
     test_MOCFixedSource_outer_gmres_matches_si
-    test_MOCFixedSource_ddmoc_wg_gmres_matches_si)
+    test_MOCFixedSource_3d_wg_gmres_matches_si)
 SET_TESTS_PROPERTIES(${MOC_FIXED_SOURCE_REGRESSION_TESTS}
                      PROPERTIES LABELS "regression;transport;moc;krylov;fixed_source")
 

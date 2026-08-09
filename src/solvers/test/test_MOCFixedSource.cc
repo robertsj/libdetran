@@ -8,12 +8,13 @@
 #define TEST_LIST                                             \
         FUNC(test_MOCFixedSource_wg_gmres_matches_si)         \
         FUNC(test_MOCFixedSource_outer_gmres_matches_si)      \
-        FUNC(test_MOCFixedSource_ddmoc_wg_gmres_matches_si)
+        FUNC(test_MOCFixedSource_3d_wg_gmres_matches_si)
 
 #include "TestDriver.hh"
 #include "solvers/FixedSourceManager.hh"
 #include "external_source/ConstantSource.hh"
 #include "geometry/Mesh2D.hh"
+#include "geometry/Mesh3D.hh"
 #include "material/Material.hh"
 #include "callow/utils/Initialization.hh"
 #include <algorithm>
@@ -21,6 +22,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace detran;
 using namespace detran_external_source;
@@ -66,6 +68,15 @@ Mesh::SP_mesh homogeneous_mesh()
   return Mesh::SP_mesh(new Mesh2D(edges, edges, material_map));
 }
 
+Mesh::SP_mesh homogeneous_mesh_3d()
+{
+  vec_dbl edges(3, 0.0);
+  edges[1] = 0.5;
+  edges[2] = 1.0;
+  vec_int material_map(8, 0);
+  return Mesh::SP_mesh(new Mesh3D(edges, edges, edges, material_map));
+}
+
 InputDB::SP_input solver_db(const std::string &name)
 {
   InputDB::SP_input db(new InputDB(name));
@@ -80,7 +91,8 @@ InputDB::SP_input solver_db(const std::string &name)
 
 InputDB::SP_input moc_input(const std::string &equation,
                             const std::string &inner_solver,
-                            const std::string &outer_solver)
+                            const std::string &outer_solver,
+                            int dimension)
 {
   InputDB::SP_input input(new InputDB("moc_fixed_source"));
   input->put<int>("number_groups", 1);
@@ -90,6 +102,11 @@ InputDB::SP_input moc_input(const std::string &equation,
   input->put<std::string>("bc_east", "vacuum");
   input->put<std::string>("bc_south", "reflect");
   input->put<std::string>("bc_north", "vacuum");
+  if (dimension == 3)
+  {
+    input->put<std::string>("bc_bottom", "reflect");
+    input->put<std::string>("bc_top", "vacuum");
+  }
 
   input->put<std::string>("quad_type", "u-u");
   input->put<int>("quad_number_polar_octant", 1);
@@ -117,7 +134,7 @@ MOCSolution solve_moc(const std::string &equation,
                       const std::string &inner_solver,
                       const std::string &outer_solver)
 {
-  InputDB::SP_input input = moc_input(equation, inner_solver, outer_solver);
+  InputDB::SP_input input = moc_input(equation, inner_solver, outer_solver, 2);
   Material::SP_material material = homogeneous_material();
   Mesh::SP_mesh mesh = homogeneous_mesh();
 
@@ -130,6 +147,30 @@ MOCSolution solve_moc(const std::string &equation,
 
   Insist(manager.set_solver(), "MOC fixed-source solver setup failed.");
   Insist(manager.solve(), "MOC fixed-source solve failed.");
+
+  MOCSolution solution;
+  solution.phi = manager.state()->phi(0);
+  solution.sweeps = manager.number_sweeps();
+  return solution;
+}
+
+MOCSolution solve_moc_3d(const std::string &equation,
+                         const std::string &inner_solver,
+                         const std::string &outer_solver)
+{
+  InputDB::SP_input input = moc_input(equation, inner_solver, outer_solver, 3);
+  Material::SP_material material = homogeneous_material();
+  Mesh::SP_mesh mesh = homogeneous_mesh_3d();
+
+  FixedSourceManager<_3D> manager(input, material, mesh);
+  manager.setup();
+
+  ConstantSource::SP_externalsource source(
+      new ConstantSource(1, mesh, 1.0, manager.quadrature()));
+  manager.set_source(source);
+
+  Insist(manager.set_solver(), "3-D MOC fixed-source solver setup failed.");
+  Insist(manager.solve(), "3-D MOC fixed-source solve failed.");
 
   MOCSolution solution;
   solution.phi = manager.state()->phi(0);
@@ -161,30 +202,50 @@ int compare_flux(const MOCSolution &reference,
   return 0;
 }
 
+std::vector<std::string> moc_equations()
+{
+  std::vector<std::string> equations;
+  equations.push_back("scmoc");
+  equations.push_back("ddmoc");
+  return equations;
+}
+
 } // namespace
 
 //----------------------------------------------------------------------------//
 int test_MOCFixedSource_wg_gmres_matches_si(int argc, char *argv[])
 {
-  MOCSolution si = solve_moc("scmoc", "SI", "GS");
-  MOCSolution gmres = solve_moc("scmoc", "GMRES", "GS");
-  return compare_flux(si, gmres);
+  for (const auto &equation: moc_equations())
+  {
+    MOCSolution si = solve_moc(equation, "SI", "GS");
+    MOCSolution gmres = solve_moc(equation, "GMRES", "GS");
+    TEST(compare_flux(si, gmres) == 0);
+  }
+  return 0;
 }
 
 //----------------------------------------------------------------------------//
 int test_MOCFixedSource_outer_gmres_matches_si(int argc, char *argv[])
 {
-  MOCSolution si = solve_moc("scmoc", "SI", "GS");
-  MOCSolution gmres = solve_moc("scmoc", "SI", "GMRES");
-  return compare_flux(si, gmres);
+  for (const auto &equation: moc_equations())
+  {
+    MOCSolution si = solve_moc(equation, "SI", "GS");
+    MOCSolution gmres = solve_moc(equation, "SI", "GMRES");
+    TEST(compare_flux(si, gmres) == 0);
+  }
+  return 0;
 }
 
 //----------------------------------------------------------------------------//
-int test_MOCFixedSource_ddmoc_wg_gmres_matches_si(int argc, char *argv[])
+int test_MOCFixedSource_3d_wg_gmres_matches_si(int argc, char *argv[])
 {
-  MOCSolution si = solve_moc("ddmoc", "SI", "GS");
-  MOCSolution gmres = solve_moc("ddmoc", "GMRES", "GS");
-  return compare_flux(si, gmres);
+  for (const auto &equation: moc_equations())
+  {
+    MOCSolution si = solve_moc_3d(equation, "SI", "GS");
+    MOCSolution gmres = solve_moc_3d(equation, "GMRES", "GS");
+    TEST(compare_flux(si, gmres) == 0);
+  }
+  return 0;
 }
 
 //----------------------------------------------------------------------------//
