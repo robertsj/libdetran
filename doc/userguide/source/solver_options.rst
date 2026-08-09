@@ -254,6 +254,67 @@ Common PETSc options include:
      - Select left or right preconditioning. Detran uses ``1`` for left and
        ``2`` for right.
 
+Time Integration
+----------------
+
+The :class:`TimeStepper` class configures Detran's transient transport
+time-discretization keys.  It is consumed by :class:`TimeDependentProblem` and
+by ``time_dependent_input``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 24 30 46
+
+   * - Python API
+     - InputDB keys
+     - Meaning
+   * - ``TimeStepper.imp()``
+     - ``ts_scheme = IMP``
+     - Implicit midpoint rule.
+   * - ``TimeStepper.bdf(order)``
+     - ``ts_scheme = BDF1`` through ``BDF6``
+     - Backward differentiation formula of order 1 through 6.
+   * - ``step_size``
+     - ``ts_step_size``
+     - Fixed time-step size.
+   * - ``final_time``
+     - ``ts_final_time``
+     - Requested final time.  The C++ stepper rounds up to a whole number of
+       fixed steps, subject to ``max_steps``.
+   * - ``max_steps``
+     - ``ts_max_steps``
+     - Maximum number of time steps.
+   * - ``max_iters``
+     - ``ts_max_iters``
+     - Maximum nonlinear or fixed-point iterations per step.
+   * - ``tolerance``
+     - ``ts_tolerance``
+     - Per-step convergence tolerance.
+   * - ``monitor_level``
+     - ``ts_monitor_level``
+     - C++ monitor gate/output level.  When omitted, the C++ default is used.
+       Setting this to ``0`` disables monitor callbacks, including Python
+       transient history collection.
+   * - ``no_extrapolation``
+     - ``ts_no_extrapolation``
+     - Disable the first-step extrapolation used to start higher-order BDF
+       methods.
+   * - ``discrete``
+     - ``ts_discrete``
+     - Use angular-flux synthetic source treatment instead of scalar moment
+       treatment.
+   * - ``store_angular_flux``
+     - ``store_angular_flux``
+     - Store angular fluxes in the raw state when the selected solver path
+       supports it.
+
+``TimeDependentProblem.solve()`` can create its own steady-state eigenvalue
+initial condition, run the matching ``Time1D``, ``Time2D``, or ``Time3D`` raw
+stepper, attach additional time-dependent external sources, and return a
+``TimeDependentResult``.  Its optional ``TransientHistory`` records accepted
+time samples as scalar flux vectors by group over mesh cells, plus precursor
+fields when precursors are active.
+
 Nested Solver Databases
 -----------------------
 

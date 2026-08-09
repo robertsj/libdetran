@@ -77,6 +77,14 @@ mesh-derived MOC tracks, the segment ``region_id`` is the fine-mesh cell id, so
 a cell-centered scalar flux vector can be rendered directly as colored track
 segments.
 
+For time-dependent workflows, this product mapping should be read as a
+cell- or region-average transient surface.  The current neutral product schema
+does not preserve a separate time history for the internal angular-flux profile
+along each MOC segment.  A transient MOC result can therefore move scalar fluxes
+in time and color tracks by those changing cell or region values, but it should
+not be interpreted as segment-resolved within-region time dependence unless a
+future product explicitly stores that extra segment history.
+
 The C5G7 native MOC example drivers use ``mesh_track_product()`` to expose the
 legacy mesh tracks through the same ``TrackProduct`` schema, then write
 per-group scalar-flux SVGs with the cell ids as the scalar index.  The pin and

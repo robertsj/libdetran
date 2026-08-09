@@ -226,6 +226,13 @@ typename MGSolverGMRES<D>::SP_operator MGSolverGMRES<D>::get_operator()
 }
 
 //----------------------------------------------------------------------------//
+template <class D>
+typename MGSolverGMRES<D>::SP_pc MGSolverGMRES<D>::get_preconditioner()
+{
+  return d_pc;
+}
+
+//----------------------------------------------------------------------------//
 // EXPLICIT INSTANTIATIONS
 //----------------------------------------------------------------------------//
 

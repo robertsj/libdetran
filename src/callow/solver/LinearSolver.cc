@@ -120,7 +120,7 @@ bool LinearSolver::monitor_init(double r)
   d_residual[0] = r;
   if (d_monitor_level > 1)
     printf("iteration: %5i    residual: %12.8e \n", 0, r);
-  if (r < d_absolute_tolerance)
+  if (r <= d_absolute_tolerance)
   {
     if (d_monitor_level > 0)
     {

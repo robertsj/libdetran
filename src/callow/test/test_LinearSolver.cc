@@ -175,6 +175,26 @@ int test_GMRES(int argc, char *argv[])
     TEST(soft_equiv(X[i],  X_ref[i], 1e-9));
   }
 
+  // Zero right-hand sides must converge immediately, even for pure relative
+  // tolerance solves.  Otherwise GMRES normalizes by a zero residual.
+  std::cout << "*** GMRES + ZERO RHS ***" << std::endl;
+  X.set(0.0);
+  B.set(0.0);
+  db = get_db();
+  db->put<std::string>("linear_solver_type", "gmres");
+  db->put<double>("linear_solver_atol", 0.0);
+  db->put<int>("linear_solver_maxit", 50);
+  db->put<int>("linear_solver_gmres_restart", 16);
+  solver = LinearSolverCreator::Create(db);
+  solver->set_operators(test_matrix_1(n));
+  status = solver->solve(B, X);
+  TEST(status == SUCCESS);
+  for (int i = 0; i < 20; ++i)
+  {
+    TEST(soft_equiv(X[i],  0.0, 1e-14));
+  }
+  B.set(1.0);
+
   Preconditioner::SP_preconditioner pcilu0;
   Preconditioner::SP_preconditioner pcjacobi;
   pcilu0  = std::make_shared<PCILU0>(A);

@@ -166,6 +166,9 @@ public:
   /// Return the transport operator
   SP_operator get_operator();
 
+  /// Return the right/left preconditioner, if one was configured
+  SP_pc get_preconditioner();
+
 private:
 
   //-------------------------------------------------------------------------//

@@ -25,7 +25,19 @@ Problem Objects
 .. autoclass:: FixedSourceProblem
    :members:
 
+.. autoclass:: FixedBoundarySource
+   :members:
+
 .. autoclass:: TimeDependentProblem
+   :members:
+
+.. autoclass:: TimeDependentResult
+   :members:
+
+.. autoclass:: TransientHistory
+   :members:
+
+.. autoclass:: TimeStepRecord
    :members:
 
 Problem Builders
