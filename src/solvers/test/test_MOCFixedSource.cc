@@ -7,7 +7,8 @@
 
 #define TEST_LIST                                             \
         FUNC(test_MOCFixedSource_wg_gmres_matches_si)         \
-        FUNC(test_MOCFixedSource_outer_gmres_matches_si)
+        FUNC(test_MOCFixedSource_outer_gmres_matches_si)      \
+        FUNC(test_MOCFixedSource_ddmoc_wg_gmres_matches_si)
 
 #include "TestDriver.hh"
 #include "solvers/FixedSourceManager.hh"
@@ -77,12 +78,13 @@ InputDB::SP_input solver_db(const std::string &name)
   return db;
 }
 
-InputDB::SP_input moc_input(const std::string &inner_solver,
+InputDB::SP_input moc_input(const std::string &equation,
+                            const std::string &inner_solver,
                             const std::string &outer_solver)
 {
   InputDB::SP_input input(new InputDB("moc_fixed_source"));
   input->put<int>("number_groups", 1);
-  input->put<std::string>("equation", "scmoc");
+  input->put<std::string>("equation", equation);
 
   input->put<std::string>("bc_west", "reflect");
   input->put<std::string>("bc_east", "vacuum");
@@ -111,10 +113,11 @@ InputDB::SP_input moc_input(const std::string &inner_solver,
   return input;
 }
 
-MOCSolution solve_moc(const std::string &inner_solver,
+MOCSolution solve_moc(const std::string &equation,
+                      const std::string &inner_solver,
                       const std::string &outer_solver)
 {
-  InputDB::SP_input input = moc_input(inner_solver, outer_solver);
+  InputDB::SP_input input = moc_input(equation, inner_solver, outer_solver);
   Material::SP_material material = homogeneous_material();
   Mesh::SP_mesh mesh = homogeneous_mesh();
 
@@ -163,16 +166,24 @@ int compare_flux(const MOCSolution &reference,
 //----------------------------------------------------------------------------//
 int test_MOCFixedSource_wg_gmres_matches_si(int argc, char *argv[])
 {
-  MOCSolution si = solve_moc("SI", "GS");
-  MOCSolution gmres = solve_moc("GMRES", "GS");
+  MOCSolution si = solve_moc("scmoc", "SI", "GS");
+  MOCSolution gmres = solve_moc("scmoc", "GMRES", "GS");
   return compare_flux(si, gmres);
 }
 
 //----------------------------------------------------------------------------//
 int test_MOCFixedSource_outer_gmres_matches_si(int argc, char *argv[])
 {
-  MOCSolution si = solve_moc("SI", "GS");
-  MOCSolution gmres = solve_moc("SI", "GMRES");
+  MOCSolution si = solve_moc("scmoc", "SI", "GS");
+  MOCSolution gmres = solve_moc("scmoc", "SI", "GMRES");
+  return compare_flux(si, gmres);
+}
+
+//----------------------------------------------------------------------------//
+int test_MOCFixedSource_ddmoc_wg_gmres_matches_si(int argc, char *argv[])
+{
+  MOCSolution si = solve_moc("ddmoc", "SI", "GS");
+  MOCSolution gmres = solve_moc("ddmoc", "GMRES", "GS");
   return compare_flux(si, gmres);
 }
 

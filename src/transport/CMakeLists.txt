@@ -30,6 +30,7 @@ set(SRC
     Equation_SC_2D.cc
     Equation_SD_1D.cc
     Equation_SD_2D.cc
+    Equation_DD_MOC.cc
     Equation_SC_MOC.cc
 )
 

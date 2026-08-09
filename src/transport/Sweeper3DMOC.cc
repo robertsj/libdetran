@@ -6,6 +6,7 @@
 //---------------------------------------------------------------------------//
 
 #include "transport/Sweeper3DMOC.hh"
+#include "transport/Equation_DD_MOC.hh"
 #include "transport/Equation_SC_MOC.hh"
 
 namespace detran
@@ -116,7 +117,9 @@ void Sweeper3DMOC<EQ>::sweep(moments_type &phi)
 //---------------------------------------------------------------------------//
 
 TRANSPORT_INSTANTIATE_EXPORT(Sweeper3DMOC<Equation_SC_MOC>)
+TRANSPORT_INSTANTIATE_EXPORT(Sweeper3DMOC<Equation_DD_MOC>)
 TRANSPORT_TEMPLATE_EXPORT(detran_utilities::SP<Sweeper3DMOC<Equation_SC_MOC> >)
+TRANSPORT_TEMPLATE_EXPORT(detran_utilities::SP<Sweeper3DMOC<Equation_DD_MOC> >)
 
 } // end namespace detran
 

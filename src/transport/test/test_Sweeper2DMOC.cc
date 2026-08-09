@@ -7,11 +7,13 @@
 
 #define TEST_LIST                     \
         FUNC(test_Sweeper2DMOC_basic) \
+        FUNC(test_Sweeper2DMOC_dd_basic) \
         FUNC(test_Sweeper2DMOC_segment_flux_edit) \
         FUNC(test_Sweeper2DMOC_boundary_matrix)
 
 #include "utilities/TestDriver.hh"
 #include "transport/Sweeper2DMOC.hh"
+#include "transport/Equation_DD_MOC.hh"
 #include "transport/Equation_SC_MOC.hh"
 #include "angle/MomentIndexer.hh"
 #include "angle/MomentToDiscrete.hh"
@@ -228,8 +230,9 @@ int check_cyclic_feeds_2d(BoundaryMOC<_2D>::SP_boundary boundary,
   return 0;
 }
 
+template <class EQ>
 int check_segment_edit_2d(
-    const Sweeper2DMOC<Equation_SC_MOC> &sweeper,
+    const Sweeper2DMOC<EQ> &sweeper,
     Mesh::SP_mesh mesh,
     ProductQuadrature::SP_quadrature quadrature,
     TrackCollection::SP_trackcollection tracks,
@@ -367,6 +370,63 @@ int test_Sweeper2DMOC_basic(int argc, char *argv[])
     TEST(soft_equiv((*moc_boundary)(0, o, 0, BoundaryMOC<_2D>::OUT, 0),
                     expected_outgoing));
   }
+  TEST(sweeper.number_sweeps() == 1);
+
+  return 0;
+}
+
+//----------------------------------------------------------------------------//
+int test_Sweeper2DMOC_dd_basic(int argc, char *argv[])
+{
+  typedef Sweeper2DMOC<Equation_DD_MOC> Sweeper_T;
+
+  Sweeper_T::SP_input input = one_group_input();
+  Sweeper_T::SP_mesh mesh = one_cell_square();
+  Sweeper_T::SP_material material = one_group_absorber();
+  Sweeper_T::SP_quadrature quadrature(new Product_U_U(2, 1, 1));
+  TrackCollection::SP_trackcollection tracks = four_octant_tracks();
+
+  Sweeper_T::SP_state state(new State(input, mesh, quadrature));
+  BoundaryMOC<_2D>::SP_boundary moc_boundary(
+      new BoundaryMOC<_2D>(input, mesh, quadrature, tracks));
+  Sweeper_T::SP_boundary boundary = moc_boundary;
+
+  MomentIndexer::SP_momentindexer indexer(new MomentIndexer(2, 0));
+  MomentToDiscrete::SP_MtoD m2d(new MomentToDiscrete(indexer));
+  m2d->build(quadrature);
+
+  ConstantSource::SP_externalsource source_moment(
+      new ConstantSource(1, mesh, 1.0, quadrature));
+
+  Sweeper_T::SP_sweepsource source(
+      new SweepSource<_2D>(state, mesh, quadrature, material, m2d));
+  source->set_moment_source(source_moment);
+  source->set_discrete_external_source_flag(false);
+  source->build_fixed(0);
+
+  Sweeper_T sweeper(input, mesh, material, quadrature, state, boundary, source);
+  sweeper.setup_group(0);
+
+  State::moments_type phi(mesh->number_cells(), 0.0);
+  sweeper.sweep(phi);
+
+  const double length = std::sqrt(2.0);
+  const double optical_length = length / quadrature->sin_theta(0);
+  const double coef = 2.0 / optical_length;
+  const double discrete_source = (*m2d)(0, 0, 0, 0);
+  const double psi_average = discrete_source / (1.0 + coef);
+  const double expected_phi =
+      quadrature->number_octants() * quadrature->weight(0) * psi_average;
+  const double expected_outgoing = 2.0 * psi_average;
+
+  TEST(phi.size() == 1);
+  TEST(soft_equiv(phi[0], expected_phi));
+  for (detran_utilities::size_t o = 0; o < quadrature->number_octants(); ++o)
+  {
+    TEST(soft_equiv((*moc_boundary)(0, o, 0, BoundaryMOC<_2D>::OUT, 0),
+                    expected_outgoing));
+  }
+  TEST(check_segment_edit_2d(sweeper, mesh, quadrature, tracks, phi) == 0);
   TEST(sweeper.number_sweeps() == 1);
 
   return 0;
